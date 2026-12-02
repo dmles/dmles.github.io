@@ -44,6 +44,8 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
 .note .row { display: flex; gap: 8px; justify-content: flex-end; }
 .note button { font: 700 14px 'Inter Tight', sans-serif; padding: 11px 18px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
 .note button.ghost { background: var(--bg); color: var(--ink); }
+.note .solo { display: flex; gap: 8px; align-items: center; font: 400 12px var(--mono); cursor: pointer; }
+.note .solo input { width: 16px; height: 16px; }
 .note .hp { position: absolute; left: -9999px; }
 .caret { display: inline-block; width: .6em; height: 1.05em; background: var(--ink); vertical-align: -0.2em; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -65,7 +67,8 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
     <p>// for project enquiries. we reply within a day</p>
     <div class="two"><input id="nName" required minlength="2" maxlength="100" placeholder="Your name" autocomplete="name" aria-label="Your name">
     <input id="nCompany" required minlength="2" maxlength="100" placeholder="Company" autocomplete="organization" aria-label="Company"></div>
-    <input id="nEmail" type="email" required maxlength="200" placeholder="Work email" autocomplete="email" aria-label="Work email">
+    <label class="solo"><input type="checkbox" id="nSolo"> Just me, no company</label>
+    <input id="nEmail" type="email" required maxlength="200" placeholder="Work email" autocomplete="email" aria-label="Email">
     <div class="two"><select id="nNeed" required aria-label="What you need"><option value="">What do you need?</option><option value="data">Data engineering</option><option value="ml">Machine learning / AI</option><option value="app">An app or website</option><option value="other">Something else</option></select>
     <select id="nBudget" aria-label="Budget"><option value="">Budget (optional)</option><option>Under $5k</option><option>$5k–$20k</option><option>$20k–$50k</option><option>$50k+</option><option>Not sure yet</option></select></div>
     <textarea id="nBody" required minlength="40" maxlength="3000" placeholder="Tell us about the project: what you’re trying to do and by when." aria-label="Message"></textarea>
@@ -81,11 +84,12 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
   let opened = 0;
   $('touchBtn').onclick = () => { $('nMsg').textContent = ''; opened = Date.now(); d.showModal(); $('nName').focus(); };
   $('nClose').onclick = () => d.close();
+  $('nSolo').onchange = () => { const solo = $('nSolo').checked; $('nCompany').disabled = solo; $('nCompany').required = !solo; if (solo) $('nCompany').value = ''; $('nCompany').placeholder = solo ? '—' : 'Company'; $('nEmail').placeholder = solo ? 'Email' : 'Work email'; $('nBody').minLength = solo ? 80 : 40; };
   $('noteForm').onsubmit = async (e) => {
     e.preventDefault();
     if ($('nWeb').value || Date.now() - opened < 4000) { $('nMsg').textContent = '// take a moment, then send again.'; return; }
     const email = $('nEmail').value.trim().toLowerCase();
-    if (/@(gmail|googlemail|yahoo|hotmail|outlook|live|msn|icloud|me|aol|proton|protonmail|gmx|mail|yandex|zoho|xtra)\./.test(email)) { $('nMsg').textContent = '// please use your work email.'; return; }
+    if (!$('nSolo').checked && /@(gmail|googlemail|yahoo|hotmail|outlook|live|msn|icloud|me|aol|proton|protonmail|gmx|mail|yandex|zoho|xtra)\./.test(email)) { $('nMsg').textContent = '// please use your work email, or tick "just me".'; return; }
     $('nSend').disabled = true; $('nMsg').textContent = 'sending…';
     try {
       const r = await fetch(URL_ + '/rest/v1/messages', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
