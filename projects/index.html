@@ -11,7 +11,11 @@
 <style>
   /* Everything on this page is encrypted in vault.json. Without the password there is nothing here to read. */
   :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #ececec; --soft: #f6f6f6; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; color-scheme: light; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; } }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .wrap { position: relative; z-index: 1; pointer-events: none; }
+  .wrap a, .wrap button, .wrap input, .wrap form, .card { pointer-events: auto; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
@@ -36,26 +40,18 @@
   .gate { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding-bottom: 10vh; }
 
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-  .card { text-align: left; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 18px; padding: 22px 20px 20px; cursor: pointer; display: flex; flex-direction: column; gap: 10px; min-height: 180px; transition: transform .12s; }
-  .card:hover { transform: translateY(-2px); }
-  .card:active { transform: none; }
+  .card { color: var(--ink); background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1.5px solid var(--ink); border-radius: 18px; padding: 22px 20px 20px; cursor: default; display: flex; flex-direction: column; gap: 10px; min-height: 170px; }
   .card .k { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
   .card b { font: 900 30px 'Inter Tight', sans-serif; letter-spacing: -0.04em; }
   .card p { color: var(--mute); font-size: 15px; flex: 1; }
-  .card .go { font: 600 12px var(--mono); }
+  .shot { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--soft); margin-bottom: 4px; pointer-events: none; }
+  .shot img { display: block; width: 100%; -webkit-user-drag: none; }
 
-  .viewer { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
-  .bar { display: flex; align-items: center; gap: 14px; padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1.5px solid var(--ink); font: 400 12px var(--mono); }
-  .bar b { font: 900 18px 'Inter Tight', sans-serif; letter-spacing: -0.03em; flex: 1; }
-  .frame { flex: 1; position: relative; }
-  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
-  .loading { position: absolute; inset: 0; display: grid; place-items: center; font: 400 12px var(--mono); color: var(--mute); }
-  .mark { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
-  .mark span { position: absolute; font: 600 13px var(--mono); color: var(--ink); opacity: .07; white-space: nowrap; transform: rotate(-24deg); }
   @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for this page.'; display: block; padding: 40px; font: 16px sans-serif; } }
 </style>
 </head>
 <body>
+<canvas id="c" aria-hidden="true"></canvas>
 <div class="wrap" id="wrap">
   <nav>
     <a href="../" class="logo" aria-label="DMLES home"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></a>
@@ -76,14 +72,8 @@
     <div style="display:flex;flex-direction:column;gap:28px">
       <h1>Projects</h1>
       <div class="cards" id="cards"></div>
-      <p class="mono mute">View only. Please don’t share, copy or record what’s here.</p>
     </div>
   </section>
-</div>
-
-<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true">
-  <div class="bar"><button class="link" id="back" type="button">‹ Projects</button><b id="vTitle"></b><span class="mute" id="vNote">View only</span></div>
-  <div class="frame" id="frame"><div class="loading">Loading…</div><div class="mark" id="mark"></div></div>
 </div>
 
 <script>
@@ -92,20 +82,17 @@
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const toB64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
   const KEY = 'dmles.projects.key';
-  let vault = null, projects = [];
+  let vault = null;
 
-  // Light deterrents. They stop casual saving, printing and copying; nothing on the web can stop a screenshot.
+  // Light deterrents against copying, saving and printing. Nothing on the web can stop a screenshot.
   const block = (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); };
   ['contextmenu', 'copy', 'cut', 'dragstart', 'selectstart'].forEach((t) => addEventListener(t, block));
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if ((e.metaKey || e.ctrlKey) && ['s', 'p', 'u', 'c', 'a'].includes(k) && !(e.target instanceof HTMLInputElement)) e.preventDefault();
-    if (k === 'escape' && !$('viewer').hidden) close();
   }, true);
-  addEventListener('beforeprint', () => { $('viewer').hidden = true; });
 
   const getVault = async () => vault || (vault = await (await fetch('vault.json', { cache: 'no-store' })).json());
-
   async function keyFrom(pw, v) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(v.salt), iterations: v.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
@@ -113,59 +100,22 @@
   async function unlock(key) {
     const v = await getVault();
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(v.iv) }, key, b64(v.ct));
-    projects = JSON.parse(new TextDecoder().decode(plain)).projects;
-    show();
+    show(JSON.parse(new TextDecoder().decode(plain)).projects);
   }
 
-  function show() {
+  // The projects are shown, not opened: the cards are plain text.
+  function show(projects) {
     $('gate').hidden = true; $('list').hidden = false; $('lock').hidden = false;
     $('cards').replaceChildren(...projects.map((p) => {
-      const c = document.createElement('button'); c.className = 'card'; c.type = 'button';
+      const c = document.createElement('div'); c.className = 'card';
+      const s = document.createElement('div'); s.className = 'shot';
+      if (p.snap) { const i = new Image(); i.src = p.snap; i.alt = ''; i.draggable = false; i.style.marginTop = `-${p.crop || 0}%`; s.appendChild(i); }
       const k = document.createElement('span'); k.className = 'k'; k.textContent = p.kind_label;
       const t = document.createElement('b'); t.textContent = p.title;
       const d = document.createElement('p'); d.textContent = p.line;
-      const g = document.createElement('span'); g.className = 'go'; g.textContent = 'View ›';
-      c.append(k, t, d, g); c.onclick = () => open(p); return c;
+      c.append(s, k, t, d); return c;
     }));
   }
-
-  function watermark() {
-    const m = $('mark'); m.replaceChildren();
-    const text = 'Private · dmles.com · ' + new Date().toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
-    for (let y = -40; y < innerHeight + 80; y += 150) for (let x = -120; x < innerWidth + 120; x += 320) {
-      const s = document.createElement('span'); s.textContent = text; s.style.left = (x + (y / 150 % 2) * 160) + 'px'; s.style.top = y + 'px'; m.appendChild(s);
-    }
-  }
-
-  // Guard added inside each embedded project, so the same rules apply inside the frame.
-  const GUARD = `<style>@media print{html{display:none!important}}html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}</style>
-<script>(function(){var f=function(e){var t=e.target;if(!(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')))e.preventDefault()};['contextmenu','copy','cut','dragstart'].forEach(function(n){addEventListener(n,f,true)});addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase();if((e.metaKey||e.ctrlKey)&&['s','p','u'].indexOf(k)>=0)e.preventDefault()},true);window.print=function(){}})()<\/script>`;
-
-  function open(p) {
-    $('vTitle').textContent = p.title;
-    const old = $('frame').querySelector('iframe'); if (old) old.remove();
-    const f = document.createElement('iframe');
-    f.title = p.title;
-    f.referrerPolicy = 'no-referrer';
-    f.setAttribute('allow', 'fullscreen');
-    if (p.kind === 'url') {
-      // A live site: it keeps its own origin, but gets no downloads, pop-ups or new tabs.
-      f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
-      f.src = p.url;
-    } else {
-      // A built-in page: fully walled off (no storage, no downloads, no pop-ups, no printing).
-      f.setAttribute('sandbox', 'allow-scripts allow-forms');
-      f.srcdoc = p.html.replace(/<head([^>]*)>/i, (m) => m + GUARD);
-    }
-    $('frame').querySelector('.loading').after(f);
-    watermark();
-    $('viewer').hidden = false;
-    history.pushState({ v: 1 }, '');
-  }
-  function close() { $('viewer').hidden = true; const f = $('frame').querySelector('iframe'); if (f) f.remove(); }
-  $('back').onclick = () => history.back();
-  addEventListener('popstate', () => { if (!$('viewer').hidden) close(); });
-  addEventListener('resize', () => { if (!$('viewer').hidden) watermark(); });
 
   $('form').onsubmit = async (e) => {
     e.preventDefault();
@@ -185,6 +135,55 @@
   // Stay open until the tab is closed.
   const saved = sessionStorage.getItem(KEY);
   if (saved) crypto.subtle.importKey('raw', b64(saved), 'AES-GCM', false, ['decrypt']).then(unlock).catch(() => sessionStorage.removeItem(KEY));
+})();
+</script>
+<script>
+// Same light or dark choice as the home page.
+(() => { let t = null; try { t = localStorage.getItem('dmles:theme'); } catch {} if (t) document.documentElement.dataset.theme = t; })();
+</script>
+<script>
+// The network animation from the home page: points drift and link up, and the cursor pulls them in.
+(() => {
+let INK = '10,10,10';
+const readInk = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(); const h = v.replace('#',''); INK = [0,2,4].map((k) => parseInt(h.slice(k, k + 2), 16)).join(','); };
+readInk();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readInk);
+const c = document.getElementById('c'), x = c.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let w, h, dpr, P = [];
+const m = { x: -1e4, y: -1e4, on: false };
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
+  c.width = w * dpr; c.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  P = Array.from({ length: Math.round(Math.min(110, (w * h) / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 }));
+}
+addEventListener('resize', size);
+addEventListener('pointermove', (e) => { m.x = e.clientX; m.y = e.clientY; m.on = true; });
+addEventListener('pointerleave', () => { m.on = false; m.x = m.y = -1e4; });
+function frame() {
+  x.clearRect(0, 0, w, h);
+  for (const p of P) {
+    const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (d < 200) { p.vx += dx / d * .03; p.vy += dy / d * .03; }
+    p.vx *= .985; p.vy *= .985;
+    if (Math.hypot(p.vx, p.vy) < .12) { p.vx += (Math.random() - .5) * .06; p.vy += (Math.random() - .5) * .06; }
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+  }
+  x.lineWidth = 1;
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
+    if (d < 120) { x.strokeStyle = `rgba(${INK},${(1 - d / 120) * .22})`; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[j].x, P[j].y); x.stroke(); }
+  }
+  if (m.on) for (const p of P) {
+    const d = Math.hypot(p.x - m.x, p.y - m.y);
+    if (d < 170) { x.strokeStyle = `rgba(${INK},${(1 - d / 170) * .6})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); x.lineWidth = 1; }
+  }
+  x.fillStyle = `rgb(${INK})`;
+  for (const p of P) { x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 6.283); x.fill(); }
+  if (!still) requestAnimationFrame(frame);
+}
+size(); frame();
 })();
 </script>
 </body>
