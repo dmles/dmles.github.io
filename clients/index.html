@@ -5,7 +5,7 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Client drop · DMLES</title>
+<title>Project drop · DMLES</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
   :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #ececec; --soft: #f6f6f6; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
@@ -42,6 +42,13 @@
   .queue { display: flex; flex-direction: column; gap: 6px; }
   .queue div { font: 400 12px var(--mono); display: flex; justify-content: space-between; gap: 10px; }
 
+  select { font: 500 16px 'Inter Tight', sans-serif; padding: 13px 15px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--bg); color: var(--ink); flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font: 400 12px var(--mono); border: 1.5px solid var(--ink); border-radius: 999px; padding: 5px 6px 5px 12px; display: inline-flex; gap: 6px; align-items: center; }
+  .chip button { border: 0; background: var(--soft); border-radius: 999px; width: 20px; height: 20px; cursor: pointer; font: 600 12px var(--mono); line-height: 1; }
+  .proj { font: 900 26px 'Inter Tight', sans-serif; letter-spacing: -0.03em; padding: 26px 0 4px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .proj span { font: 400 12px var(--mono); color: var(--mute); letter-spacing: 0; }
+
   /* List */
   .group { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); padding: 18px 0 6px; }
   .item { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
@@ -75,7 +82,7 @@
 
   <!-- Sign in -->
   <section id="signin" class="stack" hidden>
-    <h1>Client drop</h1>
+    <h1>Project drop</h1>
     <p class="mute">Enter your email and we’ll send you a sign-in link.</p>
     <form id="signinForm" class="inline">
       <input id="email" type="email" required autocomplete="email" placeholder="you@company.com" aria-label="Your email">
@@ -86,22 +93,32 @@
 
   <!-- Signed in -->
   <section id="area" class="stack" hidden>
-    <h1 id="hello">Your drops</h1>
+    <h1 id="hello">Your projects</h1>
 
     <div class="agree" id="agreeBar" hidden>
       <span>Everything here stays the property of DMLES until it’s paid for. <button class="small" type="button" data-terms>Read terms</button></span>
       <button class="small dark" id="agreeBtn" type="button">I agree</button>
     </div>
 
-    <!-- Admin: drop files for a client -->
+    <!-- Admin: projects, who can see them, and what's in them -->
     <div id="admin" class="stack" hidden>
       <div class="inline">
-        <input id="dEmail" type="email" placeholder="Client’s email" list="clients" aria-label="Client’s email">
+        <select id="pSel" aria-label="Project"></select>
+        <button class="main" id="pNewBtn" type="button">New project</button>
       </div>
-      <datalist id="clients"></datalist>
+      <form class="inline" id="pNewRow" hidden>
+        <input id="pName" maxlength="80" placeholder="Project name, e.g. Kaitiaki" aria-label="Project name">
+        <button class="main" type="submit">Create</button>
+      </form>
+      <div class="mono mute">// who can see this project</div>
+      <div class="chips" id="members"></div>
+      <form class="inline" id="mForm">
+        <input id="mEmail" type="email" placeholder="Add someone by email" aria-label="Add someone by email">
+        <button class="main" type="submit">Add</button>
+      </form>
       <div class="zone" id="zone" tabindex="0" role="button" aria-label="Drop files or click to choose">
         <b>Drop files here</b>
-        <span class="mono mute">or click to choose · you can also paste</span>
+        <span class="mono mute" id="zoneHint">or click to choose · you can also paste</span>
       </div>
       <input id="dFile" type="file" multiple hidden>
       <div class="inline">
@@ -142,7 +159,7 @@
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
   const TERMS_VERSION = '2026-12-02';
   const GROUPS = [['demo', 'Demos'], ['proposal', 'Proposals'], ['contract', 'Contracts'], ['invoice', 'Invoices'], ['design', 'Designs'], ['link', 'Links'], ['file', 'Files']];
-  let me = null, admin = false;
+  let me = null, admin = false, projects = [], current = null;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const day = (iso) => new Date(iso).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
   const ext = (d) => d.url ? 'link' : ((d.path || '').split('.').pop() || 'file').slice(0, 4);
@@ -194,7 +211,7 @@
     $('signin').hidden = !!me; $('area').hidden = !me; $('who').hidden = !me; $('admin').hidden = !admin;
     if (!me) { $('wm').hidden = true; return; }
     $('whoEmail').textContent = me;
-    $('hello').textContent = admin ? 'Client drop' : 'Your drops';
+    $('hello').textContent = admin ? 'Project drop' : 'Your projects';
     loadNotes();
     if (!admin) {
       overlay(me);
@@ -204,23 +221,29 @@
     load();
   }
 
-  async function load() {
-    const { data, error } = await sb.from('drops').select('*').order('created_at', { ascending: false });
-    const list = $('list');
-    if (error) { list.innerHTML = `<p class="empty mono">Couldn’t load drops. Refresh to try again.</p>`; return; }
-    if (admin) $('clients').innerHTML = [...new Set(data.map((d) => d.client_email))].map((e) => `<option value="${esc(e)}">`).join('');
-    if (!data.length) { list.innerHTML = `<p class="empty mute">${admin ? 'Nothing dropped yet.' : 'Nothing here yet. We’ll email you when something’s ready.'}</p>`; return; }
-    const locked = !admin && !$('agreeBar').hidden;
-    list.innerHTML = GROUPS.map(([k, label]) => {
-      const rows = data.filter((d) => (d.url && k === 'link' && d.kind === 'link') || d.kind === k);
-      if (!rows.length) return '';
-      return `<div class="group">${label}</div>` + rows.map((d) => `
+  const row = (d, locked) => `
         <div class="item">
           <div class="icon">${esc(ext(d))}</div>
-          <div class="meta"><div class="t">${esc(d.title)}</div><div class="s">${day(d.created_at)}${admin ? ' · ' + esc(d.client_email) : ''}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
+          <div class="meta"><div class="t">${esc(d.title)}</div><div class="s">${day(d.created_at)}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
           <div class="acts"><button class="small dark" type="button" data-open="${d.id}" ${locked ? 'disabled title="Agree to the terms first"' : ''}>${d.url ? 'Open' : 'View'}</button>${admin ? `<button class="small" type="button" data-del="${d.id}">Delete</button>` : ''}</div>
-        </div>`).join('');
-    }).join('');
+        </div>`;
+  async function load() {
+    const [{ data, error }, pr] = await Promise.all([
+      sb.from('drops').select('*').order('created_at', { ascending: false }),
+      sb.from('projects').select('*').order('name'),
+    ]);
+    const list = $('list');
+    if (error) { list.innerHTML = `<p class="empty mono">Couldn’t load. Refresh to try again.</p>`; return; }
+    projects = pr.data || [];
+    if (admin) fillProjects();
+    const locked = !admin && !$('agreeBar').hidden;
+    const sections = projects.map((p) => ({ name: p.name, id: p.id, rows: data.filter((d) => d.project_id === p.id) }));
+    const loose = data.filter((d) => !d.project_id);
+    if (loose.length) sections.push({ name: 'Shared with you', id: null, rows: loose });
+    const shown = admin ? sections.filter((x) => x.id === current?.id || (x.id === null && x.rows.length)) : sections;
+    if (!shown.length) { list.innerHTML = `<p class="empty mute">${admin ? 'Create a project to get started.' : 'Nothing here yet. We’ll email you when something’s ready.'}</p>`; return; }
+    list.innerHTML = shown.map((x) => `<div class="proj">${esc(x.name)}<span>${x.rows.length} item${x.rows.length === 1 ? '' : 's'}</span></div>` +
+      (x.rows.length ? x.rows.map((d) => row(d, locked)).join('') : `<p class="empty mute">Nothing in this project yet.</p>`)).join('');
     list.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openDrop(data.find((d) => d.id === b.dataset.open))));
     list.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => remove(data.find((d) => d.id === b.dataset.del), b)));
   }
@@ -255,28 +278,63 @@
     load();
   }
 
-  // ---- Admin upload: drop, click or paste files; they go straight up. ----
-  function client() {
-    const c = $('dEmail').value.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) { $('dropMsg').textContent = 'Type the client’s email first.'; $('dEmail').focus(); return null; }
-    try { localStorage.setItem('dmles:lastClient', c); } catch {}
-    return c;
+  // ---- Admin: projects and members ----
+  function fillProjects() {
+    try { if (!current) { const last = localStorage.getItem('dmles:lastProject'); current = projects.find((p) => p.id === last) || null; } } catch {}
+    if (current && !projects.find((p) => p.id === current.id)) current = null;
+    if (!current && projects.length) current = projects[0];
+    $('pSel').innerHTML = projects.length ? projects.map((p) => `<option value="${p.id}" ${p.id === current?.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('') : '<option value="">No projects yet</option>';
+    loadMembers();
+  }
+  async function loadMembers() {
+    const box = $('members');
+    if (!current) { box.innerHTML = '<span class="mono mute">Create a project first.</span>'; return; }
+    const { data } = await sb.from('project_members').select('email').eq('project_id', current.id).order('email');
+    box.innerHTML = (data || []).length ? data.map((m) => `<span class="chip">${esc(m.email)}<button type="button" aria-label="Remove ${esc(m.email)}" data-rm="${esc(m.email)}">×</button></span>`).join('') : '<span class="mono mute">Only you so far.</span>';
+    box.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = async () => { await sb.from('project_members').delete().eq('project_id', current.id).eq('email', b.dataset.rm); loadMembers(); }));
+    $('zoneHint').textContent = `into ${current.name} · or click to choose · you can also paste`;
+  }
+  $('pSel').onchange = () => { current = projects.find((p) => p.id === $('pSel').value) || null; try { localStorage.setItem('dmles:lastProject', current?.id || ''); } catch {} load(); };
+  $('pNewBtn').onclick = () => { $('pNewRow').hidden = !$('pNewRow').hidden; if (!$('pNewRow').hidden) $('pName').focus(); };
+  $('pNewRow').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('pName').value.trim(); if (!name) return;
+    const { data, error } = await sb.from('projects').insert({ name }).select().single();
+    if (error) { $('dropMsg').textContent = /duplicate/i.test(error.message) ? 'You already have a project with that name.' : 'Couldn’t create the project.'; return; }
+    current = data; $('pName').value = ''; $('pNewRow').hidden = true;
+    try { localStorage.setItem('dmles:lastProject', data.id); } catch {}
+    load();
+  };
+  $('mForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('mEmail').value.trim().toLowerCase();
+    if (!current) { $('dropMsg').textContent = 'Create a project first.'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('dropMsg').textContent = 'That doesn’t look like an email.'; return; }
+    const { error } = await sb.from('project_members').insert({ project_id: current.id, email });
+    $('dropMsg').textContent = error && !/duplicate/i.test(error.message) ? 'Couldn’t add them.' : `${email} can now see ${current.name}.`;
+    $('mEmail').value = ''; loadMembers();
+  };
+
+  // ---- Admin upload: drop, click or paste files; they go straight into the current project. ----
+  function project() {
+    if (!current) { $('dropMsg').textContent = 'Create or pick a project first.'; return null; }
+    return current;
   }
   async function uploadFiles(files) {
-    const c = client(); if (!c || !files.length) return;
+    const p = project(); if (!p || !files.length) return;
     for (const original of files) {
-      const row = document.createElement('div'); row.innerHTML = `<span>${esc(original.name)}</span><span>uploading…</span>`; $('queue').prepend(row);
+      const r = document.createElement('div'); r.innerHTML = `<span>${esc(original.name)}</span><span>uploading…</span>`; $('queue').prepend(r);
       let file = original;
       if ($('dMark').checked) {
-        try { if (file.type === 'application/pdf') file = await stampPdf(file, c); else if (/^image\/(png|jpeg|webp)$/.test(file.type)) file = await stampImage(file, c); } catch {}
+        try { if (file.type === 'application/pdf') file = await stampPdf(file, p.name); else if (/^image\/(png|jpeg|webp)$/.test(file.type)) file = await stampImage(file, p.name); } catch {}
       }
-      const path = `${c}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
+      const path = `${p.id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
       const up = await sb.storage.from('drops').upload(path, file, { contentType: file.type || undefined });
-      if (up.error) { row.lastChild.textContent = 'failed'; continue; }
-      const { error } = await sb.from('drops').insert({ client_email: c, title: tidyTitle(original.name), kind: guessKind(original.name), path });
-      row.lastChild.textContent = error ? 'failed' : 'done ✓';
+      if (up.error) { r.lastChild.textContent = 'failed'; continue; }
+      const { error } = await sb.from('drops').insert({ project_id: p.id, title: tidyTitle(original.name), kind: guessKind(original.name), path });
+      r.lastChild.textContent = error ? 'failed' : 'done ✓';
     }
-    $('dropMsg').textContent = `Dropped for ${c}.`;
+    $('dropMsg').textContent = `Dropped into ${p.name}.`;
     load();
   }
   const zone = $('zone'), picker = $('dFile');
@@ -288,14 +346,13 @@
   zone.addEventListener('drop', (e) => uploadFiles([...e.dataTransfer.files]));
   addEventListener('paste', (e) => { if (!admin || document.activeElement?.tagName === 'INPUT') return; const f = [...(e.clipboardData?.files || [])]; if (f.length) uploadFiles(f); });
   $('addLink').onclick = async () => {
-    const c = client(), url = $('dUrl').value.trim(); if (!c) return;
+    const p = project(), url = $('dUrl').value.trim(); if (!p) return;
     if (!/^https?:\/\//.test(url)) { $('dropMsg').textContent = 'Paste a full link starting with https://'; return; }
     let title = url; try { title = new URL(url).hostname.replace(/^www\./, ''); } catch {}
-    const { error } = await sb.from('drops').insert({ client_email: c, title, kind: /demo|preview|staging|vercel|netlify|github\.io/.test(url) ? 'demo' : 'link', url });
-    $('dropMsg').textContent = error ? 'Couldn’t add that link.' : `Link dropped for ${c}.`;
+    const { error } = await sb.from('drops').insert({ project_id: p.id, title, kind: /demo|preview|staging|vercel|netlify|github\.io/.test(url) ? 'demo' : 'link', url });
+    $('dropMsg').textContent = error ? 'Couldn’t add that link.' : `Link dropped into ${p.name}.`;
     if (!error) { $('dUrl').value = ''; load(); }
   };
-  try { $('dEmail').value = localStorage.getItem('dmles:lastClient') || ''; } catch {}
 
   // ---- Client: agree once, then open drops ----
   $('agreeBtn').onclick = async () => {
