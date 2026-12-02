@@ -9,7 +9,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@900&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: full-screen network canvas, the wordmark centred, terminal readouts in two corners. Always white and black. */
-:root { --bg: #ffffff; --ink: #0a0a0a; --mute: #8a8a8a; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; color-scheme: light; }
+:root { --bg: #ffffff; --ink: #0a0a0a; --mute: #8a8a8a; --glass: rgba(255,255,255,.85); --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --glass: rgba(11,11,12,.85); color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --glass: rgba(11,11,12,.85); color-scheme: dark; }
+.theme { position: fixed; z-index: 3; width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; font: 600 14px var(--mono, monospace); display: grid; place-items: center; }
+.theme { top: max(14px, env(safe-area-inset-top, 0px)); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 150px); }
 html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); overflow: hidden; cursor: crosshair; touch-action: none; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
@@ -25,7 +29,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 .word .code { font-family: var(--mono); font-weight: 600; letter-spacing: 0; font-size: .7em; line-height: 1.2; }
 .cmt { font: 400 13px var(--mono); color: var(--mute); opacity: 0; transition: opacity .8s; padding: 2px 6px; }
 .cmt.on { opacity: 1; }
-.term { position: fixed; font: 400 12px/1.7 var(--mono); pointer-events: none; white-space: pre; background: rgba(255,255,255,.85); }
+.term { position: fixed; font: 400 12px/1.7 var(--mono); pointer-events: none; white-space: pre; background: var(--glass); }
 .tl { top: max(16px, env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
 .br { bottom: max(16px, env(safe-area-inset-bottom, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); text-align: right; }
 .br a { color: var(--ink); pointer-events: auto; text-decoration: none; border-bottom: 1px solid currentColor; }
@@ -34,7 +38,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 .touch { font: 600 12px var(--mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; cursor: pointer; pointer-events: auto; }
 .touch:hover { background: var(--ink); color: var(--bg); }
 dialog.note { border: 1.5px solid var(--ink); border-radius: 18px; padding: 0; width: min(440px, calc(100% - 32px)); background: var(--bg); color: var(--ink); }
-dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur(2px); }
+dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 .note form { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
 .note h2 { font: 900 30px 'Inter Tight', sans-serif; letter-spacing: -0.04em; margin: 0; }
 .note p { margin: 0; font: 400 12px var(--mono); color: var(--mute); }
@@ -59,6 +63,7 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
   <div class="cmt" id="cmt">// Data &amp; Machine Learning Engineering Solutions</div>
 </div></div>
 <div class="term tl" id="tl" aria-hidden="true"></div>
+<button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
 <a class="client" href="clients/">Project drop →</a>
 <div class="term br"><button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
 <dialog class="note" id="noteDlg">
@@ -104,6 +109,9 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
 </script>
 <script>
 (() => {
+let INK = '10,10,10';
+const readInk = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(); const h = v.replace('#',''); INK = [0,2,4].map((k) => parseInt(h.slice(k, k + 2), 16)).join(','); };
+addEventListener('themechange', readInk);
 const c = document.getElementById('c'), x = c.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let w, h, dpr, P = [];
@@ -130,13 +138,13 @@ function frame() {
   x.lineWidth = 1;
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
-    if (d < 120) { x.strokeStyle = `rgba(10,10,10,${(1 - d / 120) * .22})`; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[j].x, P[j].y); x.stroke(); }
+    if (d < 120) { x.strokeStyle = `rgba(${INK},${(1 - d / 120) * .22})`; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[j].x, P[j].y); x.stroke(); }
   }
   if (m.on) for (const p of P) {
     const d = Math.hypot(p.x - m.x, p.y - m.y);
-    if (d < 170) { x.strokeStyle = `rgba(10,10,10,${(1 - d / 170) * .6})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); x.lineWidth = 1; }
+    if (d < 170) { x.strokeStyle = `rgba(${INK},${(1 - d / 170) * .6})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); x.lineWidth = 1; }
   }
-  x.fillStyle = '#0a0a0a';
+  x.fillStyle = `rgb(${INK})`;
   for (const p of P) { x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 6.283); x.fill(); }
   if (!still) requestAnimationFrame(frame);
 }
@@ -153,6 +161,17 @@ function boot() {
 size();
 if (still) { frame(); document.getElementById('cmt').classList.add('on'); document.getElementById('tl').textContent = '$ dmles --start\nready'; }
 else { requestAnimationFrame(frame); (document.fonts ? document.fonts.ready : Promise.resolve()).then(boot); }
+})();
+</script>
+<script>
+(() => {
+  const root = document.documentElement, b = document.getElementById('themeBtn');
+  const sys = () => matchMedia('(prefers-color-scheme: dark)').matches;
+  const set = (t) => { if (t) root.dataset.theme = t; else delete root.dataset.theme; b.textContent = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? '☀' : '☾'; window.dispatchEvent(new Event('themechange')); };
+  let saved = null; try { saved = localStorage.getItem('dmles:theme'); } catch {}
+  set(saved);
+  b.onclick = () => { const next = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('dmles:theme', next); } catch {} set(next); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => set(root.dataset.theme));
 })();
 </script>
 </body>

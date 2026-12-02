@@ -8,7 +8,12 @@
 <title>Project drop · DMLES</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-  :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #ececec; --soft: #f6f6f6; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+  :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #ececec; --soft: #f6f6f6; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;  color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; }
+  .theme { position: fixed; z-index: 3; width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; font: 600 14px var(--mono, monospace); display: grid; place-items: center; }
+  .theme { position: static; }
+
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif; }
   .wrap { max-width: 720px; margin: 0 auto; padding-block: 28px 80px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 32px; }
@@ -61,7 +66,7 @@
 
   /* Terms */
   .agree { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--soft); border-radius: 14px; padding: 14px 16px; font-size: 14px; }
-  dialog { border: 0; border-radius: 18px; padding: 0; max-width: 560px; width: calc(100% - 32px); }
+  dialog { background: var(--bg); color: var(--ink); border: 0; border-radius: 18px; padding: 0; max-width: 560px; width: calc(100% - 32px); }
   dialog::backdrop { background: rgba(0,0,0,.4); }
   .terms { padding: 24px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6; }
   .terms h3 { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; margin: 8px 0 0; }
@@ -77,6 +82,7 @@
 <div class="wrap">
   <nav>
     <a href="../" class="logo" aria-label="DMLES home"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></a>
+    <div class="who"><button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button></div>
     <div class="who" id="who" hidden><span id="whoEmail"></span><button id="signout" type="button">Sign out</button></div>
   </nav>
 
@@ -178,7 +184,7 @@
 
   function overlay(email) {
     const t = `DMLES · ${email}`;
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='200'><text x='0' y='120' transform='rotate(-24 180 100)' font-family='Inter Tight, Arial' font-weight='700' font-size='14' fill='%230a0a0a'>${t.replace(/[<>&'"]/g, '')}</text></svg>`;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='200'><text x='0' y='120' transform='rotate(-24 180 100)' font-family='Inter Tight, Arial' font-weight='700' font-size='14' fill='${getComputedStyle(document.documentElement).getPropertyValue('--ink').trim().replace('#','%23')}'>${t.replace(/[<>&'"]/g, '')}</text></svg>`;
     $('wm').style.backgroundImage = `url("data:image/svg+xml;utf8,${svg}")`; $('wm').hidden = false;
   }
   const stampText = (client) => `Property of DMLES · not licensed until paid · for ${client}`;
@@ -373,6 +379,17 @@
   $('signout').onclick = async () => { await sb.auth.signOut(); show(null); };
   sb.auth.onAuthStateChange((_e, session) => show(session));
   sb.auth.getSession().then(({ data }) => show(data.session));
+})();
+</script>
+<script>
+(() => {
+  const root = document.documentElement, b = document.getElementById('themeBtn');
+  const sys = () => matchMedia('(prefers-color-scheme: dark)').matches;
+  const set = (t) => { if (t) root.dataset.theme = t; else delete root.dataset.theme; b.textContent = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? '☀' : '☾'; window.dispatchEvent(new Event('themechange')); };
+  let saved = null; try { saved = localStorage.getItem('dmles:theme'); } catch {}
+  set(saved);
+  b.onclick = () => { const next = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('dmles:theme', next); } catch {} set(next); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => set(root.dataset.theme));
 })();
 </script>
 </body>
