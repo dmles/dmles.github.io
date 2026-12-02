@@ -116,6 +116,7 @@
     </div>
 
     <div id="list"></div>
+    <div id="notes" hidden></div>
   </section>
 
   <footer><a href="mailto:hello@dmles.com">hello@dmles.com</a><button type="button" data-terms>Terms</button></footer>
@@ -196,6 +197,7 @@
     if (!me) { $('wm').hidden = true; return; }
     $('whoEmail').textContent = me;
     $('hello').textContent = admin ? 'Client drop' : 'Your drops';
+    loadNotes();
     if (!admin) {
       overlay(me);
       const { data } = await sb.from('client_terms').select('version').eq('version', TERMS_VERSION).limit(1);
@@ -223,6 +225,22 @@
     }).join('');
     list.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openDrop(data.find((d) => d.id === b.dataset.open))));
     list.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => remove(data.find((d) => d.id === b.dataset.del), b)));
+  }
+
+  async function loadNotes() {
+    const box = $('notes'); box.hidden = !admin; if (!admin) return;
+    const { data } = await sb.from('messages').select('*').order('created_at', { ascending: false });
+    if (!data || !data.length) { box.innerHTML = `<div class="group">Notes from the website</div><p class="empty mute">No notes yet.</p>`; return; }
+    box.innerHTML = `<div class="group">Notes from the website</div>` + data.map((n) => `
+      <div class="item">
+        <div class="icon">note</div>
+        <div class="meta"><div class="t">${esc(n.name || n.email)}</div><div class="s" style="white-space:normal">${day(n.created_at)} · <a href="mailto:${esc(n.email)}" style="color:inherit">${esc(n.email)}</a></div><p style="margin-top:6px;white-space:pre-wrap">${esc(n.body)}</p></div>
+        <div class="acts"><button class="small" type="button" data-note="${n.id}">Delete</button></div>
+      </div>`).join('');
+    box.querySelectorAll('[data-note]').forEach((b) => (b.onclick = async () => {
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; return; }
+      await sb.from('messages').delete().eq('id', b.dataset.note); loadNotes();
+    }));
   }
 
   async function openDrop(d) {

@@ -31,6 +31,19 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 .br a { color: var(--ink); pointer-events: auto; text-decoration: none; border-bottom: 1px solid currentColor; }
 .client { position: fixed; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); font: 600 12px var(--mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; text-decoration: none; z-index: 2; }
 .client:hover { background: var(--ink); color: var(--bg); }
+.touch { font: 600 12px var(--mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; cursor: pointer; pointer-events: auto; }
+.touch:hover { background: var(--ink); color: var(--bg); }
+dialog.note { border: 1.5px solid var(--ink); border-radius: 18px; padding: 0; width: min(440px, calc(100% - 32px)); background: var(--bg); color: var(--ink); }
+dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur(2px); }
+.note form { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+.note h2 { font: 900 30px 'Inter Tight', sans-serif; letter-spacing: -0.04em; margin: 0; }
+.note p { margin: 0; font: 400 12px var(--mono); color: var(--mute); }
+.note input, .note textarea { font: 500 16px 'Inter Tight', sans-serif; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+.note textarea { min-height: 110px; resize: vertical; }
+.note .row { display: flex; gap: 8px; justify-content: flex-end; }
+.note button { font: 700 14px 'Inter Tight', sans-serif; padding: 11px 18px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
+.note button.ghost { background: var(--bg); color: var(--ink); }
+.note .hp { position: absolute; left: -9999px; }
 .caret { display: inline-block; width: .6em; height: 1.05em; background: var(--ink); vertical-align: -0.2em; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
@@ -44,7 +57,40 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 </div></div>
 <div class="term tl" id="tl" aria-hidden="true"></div>
 <a class="client" href="clients/">Client drop →</a>
-<div class="term br"><a href="mailto:hello@dmles.com">hello@dmles.com</a></div>
+<div class="term br"><button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
+<dialog class="note" id="noteDlg">
+  <form id="noteForm">
+    <h2>Drop us a note</h2>
+    <p>// we usually reply within a day</p>
+    <input id="nName" maxlength="100" placeholder="Your name" autocomplete="name" aria-label="Your name">
+    <input id="nEmail" type="email" required maxlength="200" placeholder="Your email" autocomplete="email" aria-label="Your email">
+    <textarea id="nBody" required minlength="2" maxlength="3000" placeholder="What are you working on?" aria-label="Message"></textarea>
+    <input class="hp" id="nWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p id="nMsg" role="status"></p>
+    <div class="row"><button class="ghost" type="button" id="nClose">Close</button><button type="submit" id="nSend">Send</button></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  const URL_ = 'https://traognwdfrpsciifegwm.supabase.co', KEY = 'sb_publishable_WGxbqs9Kuy9-eMnAWEoB5Q_G3PzX3Y4';
+  const d = document.getElementById('noteDlg'), $ = (id) => document.getElementById(id);
+  $('touchBtn').onclick = () => { $('nMsg').textContent = ''; d.showModal(); $('nName').focus(); };
+  $('nClose').onclick = () => d.close();
+  $('noteForm').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('nWeb').value) { d.close(); return; }
+    $('nSend').disabled = true; $('nMsg').textContent = 'sending…';
+    try {
+      const r = await fetch(URL_ + '/rest/v1/messages', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ name: $('nName').value.trim() || null, email: $('nEmail').value.trim(), body: $('nBody').value.trim() }) });
+      if (!r.ok) throw 0;
+      $('nMsg').textContent = '// sent. thanks, we\u2019ll be in touch.'; $('noteForm').reset();
+      setTimeout(() => d.close(), 1800);
+    } catch { $('nMsg').textContent = '// couldn\u2019t send. email hello@dmles.com instead.'; }
+    $('nSend').disabled = false;
+  };
+})();
+</script>
 <script>
 (() => {
 const c = document.getElementById('c'), x = c.getContext('2d');
