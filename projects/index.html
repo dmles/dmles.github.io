@@ -107,10 +107,17 @@
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(v.salt), iterations: v.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
   }
+  const open_ = async (k, iv, ct) => new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(iv) }, k, b64(ct)));
   async function unlock(key) {
     const v = await getVault();
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(v.iv) }, key, b64(v.ct));
-    show(JSON.parse(new TextDecoder().decode(plain)).projects);
+    let projects = JSON.parse(await open_(key, v.iv, v.ct)).projects;
+    // Extra cards are sealed with their own key, which is itself sealed with the password's key.
+    for (const x of v.extra || []) {
+      const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(x.wiv) }, key, b64(x.wk));
+      const k2 = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      projects = projects.concat(JSON.parse(await open_(k2, x.iv, x.ct)).projects);
+    }
+    show(projects);
   }
 
   // The projects are shown, not opened: the cards are plain text.
