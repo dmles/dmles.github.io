@@ -29,13 +29,14 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 .word .code { font-family: var(--mono); font-weight: 600; letter-spacing: 0; font-size: .7em; line-height: 1.2; }
 .cmt { font: 400 13px var(--mono); color: var(--mute); opacity: 0; transition: opacity .8s; padding: 2px 6px; }
 .cmt.on { opacity: 1; }
+.bl { bottom: max(16px, env(safe-area-inset-bottom, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
 .term { position: fixed; font: 400 12px/1.7 var(--mono); pointer-events: none; white-space: pre; background: var(--glass); }
 .tl { top: max(16px, env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
 .br { bottom: max(16px, env(safe-area-inset-bottom, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); text-align: right; }
 .br a { color: var(--ink); pointer-events: auto; text-decoration: none; border-bottom: 1px solid currentColor; }
 .client { position: fixed; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); font: 600 12px var(--mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; text-decoration: none; z-index: 2; }
 .client:hover { background: var(--ink); color: var(--bg); }
-.touch { font: 600 12px var(--mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; cursor: pointer; pointer-events: auto; }
+.touch { text-decoration: none; display: inline-block; font: 600 12px var(--mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; cursor: pointer; pointer-events: auto; }
 .touch:hover { background: var(--ink); color: var(--bg); }
 dialog.note { border: 1.5px solid var(--ink); border-radius: 18px; padding: 0; width: min(440px, calc(100% - 32px)); background: var(--bg); color: var(--ink); }
 dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
@@ -65,6 +66,7 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 <div class="term tl" id="tl" aria-hidden="true"></div>
 <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
 <a class="client" href="clients/">Project drop →</a>
+<div class="term bl"><a class="touch" href="kaitiaki/">Kaitiaki ↗</a></div>
 <div class="term br"><button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
 <dialog class="note" id="noteDlg">
   <form id="noteForm">
