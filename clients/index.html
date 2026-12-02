@@ -5,7 +5,7 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Project drop · DMLES</title>
+<title>Project Drop · DMLES</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
   :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #ececec; --soft: #f6f6f6; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;  color-scheme: light; }
@@ -83,7 +83,7 @@
   .vbody canvas { max-width: min(100%, 900px); height: auto; box-shadow: 0 0 0 1px var(--line); background: #fff; pointer-events: none; }
   .vwm { position: absolute; inset: 52px 0 0 0; pointer-events: none; opacity: .09; background-repeat: repeat; }
   .vshield { position: absolute; inset: 52px 0 0 0; background: var(--bg); display: grid; place-items: center; font: 600 13px var(--mono); color: var(--mute); cursor: pointer; }
-  @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for DMLES Project drop.'; display: block; padding: 40px; font: 16px sans-serif; } }
+  @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for DMLES Project Drop.'; display: block; padding: 40px; font: 16px sans-serif; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -99,7 +99,7 @@
 
   <!-- Sign in -->
   <section id="signin" class="stack" hidden>
-    <h1>Project drop</h1>
+    <h1>Project Drop</h1>
     <p class="mute">Enter your email and we’ll send you a sign-in link to the projects you’re on.</p>
     <form id="signinForm" class="inline">
       <input id="email" type="email" required autocomplete="email" placeholder="you@company.com" aria-label="Your email">
@@ -238,7 +238,7 @@
     $('signin').hidden = !!me; $('area').hidden = !me; $('who').hidden = !me; $('admin').hidden = !admin;
     if (!me) { $('wm').hidden = true; return; }
     $('whoEmail').textContent = me;
-    $('hello').textContent = admin ? 'Project drop' : 'Your projects';
+    $('hello').textContent = admin ? 'Project Drop' : 'Your projects';
     loadNotes();
     if (!admin) {
       overlay(me);
