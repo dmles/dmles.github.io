@@ -74,6 +74,15 @@
   footer a, footer button { color: inherit; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
   #wm { position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .045; background-repeat: repeat; }
   @media print { #wm { opacity: .2; } }
+  .status { font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; border-radius: 999px; padding: 2px 7px; margin-left: 6px; border: 1px solid var(--mute); color: var(--mute); }
+  .status.seen { border-color: var(--ink); color: var(--ink); }
+  .viewer { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .vbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); font: 600 13px var(--mono); }
+  .vbody { flex: 1; overflow: auto; padding: 20px 16px 60px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .vbody canvas { max-width: min(100%, 900px); height: auto; box-shadow: 0 0 0 1px var(--line); background: #fff; pointer-events: none; }
+  .vwm { position: absolute; inset: 52px 0 0 0; pointer-events: none; opacity: .09; background-repeat: repeat; }
+  .vshield { position: absolute; inset: 52px 0 0 0; background: var(--bg); display: grid; place-items: center; font: 600 13px var(--mono); color: var(--mute); cursor: pointer; }
+  @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for DMLES Project drop.'; display: block; padding: 40px; font: 16px sans-serif; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -145,6 +154,13 @@
   <footer><a href="mailto:hello@dmles.com">hello@dmles.com</a><button type="button" data-terms>Terms</button></footer>
 </div>
 
+<div class="viewer" id="viewer" hidden aria-modal="true" role="dialog">
+  <div class="vbar"><span id="vTitle"></span><button class="small" type="button" id="vClose">Close</button></div>
+  <div class="vbody" id="vBody"></div>
+  <div class="vwm" id="vWm" aria-hidden="true"></div>
+  <div class="vshield" id="vShield" hidden>Click to keep viewing</div>
+</div>
+
 <dialog id="termsDlg">
   <div class="terms">
     <h3>Terms</h3>
@@ -158,6 +174,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="config.js"></script>
 <script>
 (() => {
@@ -165,7 +182,8 @@
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
   const TERMS_VERSION = '2026-12-02';
   const GROUPS = [['demo', 'Demos'], ['proposal', 'Proposals'], ['contract', 'Contracts'], ['invoice', 'Invoices'], ['design', 'Designs'], ['link', 'Links'], ['file', 'Files']];
-  let me = null, admin = false, projects = [], current = null;
+  let me = null, admin = false, projects = [], current = null, views = {};
+  const when = (iso) => new Date(iso).toLocaleString('en-NZ', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const day = (iso) => new Date(iso).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
   const ext = (d) => d.url ? 'link' : ((d.path || '').split('.').pop() || 'file').slice(0, 4);
@@ -230,10 +248,19 @@
   const row = (d, locked) => `
         <div class="item">
           <div class="icon">${esc(ext(d))}</div>
-          <div class="meta"><div class="t">${esc(d.title)}</div><div class="s">${day(d.created_at)}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
+          <div class="meta"><div class="t">${esc(d.title)}${admin ? statusTag(d) : ''}</div><div class="s">${day(d.created_at)}${admin ? statusLine(d) : ''}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
           <div class="acts"><button class="small dark" type="button" data-open="${d.id}" ${locked ? 'disabled title="Agree to the terms first"' : ''}>${d.url ? 'Open' : 'View'}</button>${admin ? `<button class="small" type="button" data-del="${d.id}">Delete</button>` : ''}</div>
         </div>`;
+  function statusTag(d) { const v = views[d.id]; return v ? `<span class="status seen">Viewed</span>` : `<span class="status">Not opened</span>`; }
+  function statusLine(d) { const v = views[d.id]; return v ? ` · opened ${v.count}× · last ${when(v.last)} by ${esc(v.by)}` : ''; }
+  async function loadViews() {
+    views = {};
+    if (!admin) return;
+    const { data } = await sb.from('drop_views').select('drop_id,email,viewed_at').order('viewed_at', { ascending: false }).limit(2000);
+    for (const v of data || []) { const x = views[v.drop_id] || (views[v.drop_id] = { count: 0, last: v.viewed_at, by: v.email }); x.count++; }
+  }
   async function load() {
+    await loadViews();
     const [{ data, error }, pr] = await Promise.all([
       sb.from('drops').select('*').order('created_at', { ascending: false }),
       sb.from('projects').select('*').order('name'),
@@ -270,13 +297,60 @@
     }));
   }
 
+  // ---- Opening drops: logged, and shown in a protected viewer (no download link). ----
   async function openDrop(d) {
+    if (!admin) sb.from('drop_views').insert({ drop_id: d.id, email: me }).then(() => {});
     if (d.url) { window.open(d.url, '_blank', 'noopener'); return; }
-    const w = window.open('', '_blank');
-    const { data, error } = await sb.storage.from('drops').createSignedUrl(d.path, 600);
-    if (error) { w && w.close(); $('dropMsg').textContent = 'Couldn’t open that file.'; return; }
-    if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+    const { data, error } = await sb.storage.from('drops').createSignedUrl(d.path, 120);
+    if (error) { alert('Couldn’t open that file. Please try again.'); return; }
+    if (admin) { window.open(data.signedUrl, '_blank', 'noopener'); return; }
+    showViewer(d, data.signedUrl);
   }
+  function watermark() {
+    const t = `${me} · ${new Date().toLocaleString('en-NZ')} · DMLES confidential`;
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim().replace('#', '%23');
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='460' height='220'><text x='0' y='130' transform='rotate(-24 230 110)' font-family='Arial' font-weight='700' font-size='15' fill='${ink}'>${t.replace(/[<>&'"]/g, '')}</text></svg>`;
+    $('vWm').style.backgroundImage = `url("data:image/svg+xml;utf8,${svg}")`;
+  }
+  async function showViewer(d, url) {
+    const body = $('vBody'); body.innerHTML = '<p class="mono mute">Loading…</p>';
+    $('vTitle').textContent = d.title; watermark(); $('viewer').hidden = false; $('vShield').hidden = true;
+    try {
+      const blob = await (await fetch(url)).blob(), name = (d.path || '').toLowerCase();
+      body.innerHTML = '';
+      if (blob.type === 'application/pdf' || name.endsWith('.pdf')) {
+        const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await lib.getDocument({ data: await blob.arrayBuffer() }).promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i), vp = page.getViewport({ scale: Math.min(2, 1800 / page.getViewport({ scale: 1 }).width) });
+          const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = Math.min(900, vp.width / 2) + 'px';
+          body.appendChild(cv); await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        }
+      } else if (/^image\//.test(blob.type)) {
+        const img = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; cv.getContext('2d').drawImage(img, 0, 0); body.appendChild(cv);
+      } else {
+        body.innerHTML = '<p class="mute" style="max-width:420px;text-align:center">This kind of file can’t be shown safely in the browser. Email <a href="mailto:hello@dmles.com" style="color:inherit">hello@dmles.com</a> and we’ll walk you through it.</p>';
+      }
+    } catch { body.innerHTML = '<p class="mute">Couldn’t open this file. Please try again.</p>'; }
+  }
+  const closeViewer = () => { $('viewer').hidden = true; $('vBody').innerHTML = ''; };
+  $('vClose').onclick = closeViewer;
+  $('vShield').onclick = () => ($('vShield').hidden = true);
+  // Deterrents: no right-click, dragging, saving, printing or copying; blank the file when the window loses focus.
+  const viewing = () => !$('viewer').hidden;
+  addEventListener('contextmenu', (e) => { if (viewing()) e.preventDefault(); });
+  addEventListener('dragstart', (e) => { if (viewing()) e.preventDefault(); });
+  addEventListener('copy', (e) => { if (viewing()) e.preventDefault(); });
+  addEventListener('keydown', (e) => {
+    if (!viewing()) return;
+    if (e.key === 'Escape') closeViewer();
+    if ((e.metaKey || e.ctrlKey) && /^[spcau]$/i.test(e.key)) { e.preventDefault(); }
+    if (e.key === 'PrintScreen' || (e.metaKey && e.shiftKey)) { $('vShield').hidden = false; }
+  });
+  addEventListener('keyup', (e) => { if (viewing() && e.key === 'PrintScreen') { navigator.clipboard?.writeText('').catch(() => {}); } });
+  addEventListener('blur', () => { if (viewing()) $('vShield').hidden = false; });
+  document.addEventListener('visibilitychange', () => { if (viewing() && document.hidden) $('vShield').hidden = false; });
+
   async function remove(d, btn) {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Sure?'; setTimeout(() => { btn.dataset.sure = ''; btn.textContent = 'Delete'; }, 3000); return; }
     if (d.path) await sb.storage.from('drops').remove([d.path]);
