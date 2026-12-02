@@ -313,7 +313,7 @@
     $('sendBtn').disabled = true; $('signinMsg').textContent = 'Sending…';
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     $('sendBtn').disabled = false;
-    $('signinMsg').textContent = !error ? `Sent. Check ${email} (and spam).` : /client list|403/i.test(error.message + error.status) ? 'This email isn’t on our client list. If you’re a client, email hello@dmles.com.' : /rate|429/i.test(error.code + error.message + error.status) ? 'A link was sent less than a minute ago. Check your inbox, or wait a minute and try again.' : 'Couldn’t send the link. Check the email and try again.';
+    $('signinMsg').innerHTML = !error ? `Sent. Check ${esc(email)} (and spam).` : /client list|403/i.test(error.message + error.status) ? 'This email isn’t on our client list. To get in touch, email <a href="mailto:hello@dmles.com" style="color:inherit">hello@dmles.com</a>.' : /rate|429/i.test(error.code + error.message + error.status) ? 'A link was sent less than a minute ago. Check your inbox, or wait a minute and try again.' : 'Couldn’t send the link. Check the email and try again.';
   };
   $('signout').onclick = async () => { await sb.auth.signOut(); show(null); };
   sb.auth.onAuthStateChange((_e, session) => show(session));
