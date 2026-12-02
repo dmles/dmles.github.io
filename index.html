@@ -55,6 +55,7 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 .caret { display: inline-block; width: .6em; height: 1.05em; background: var(--ink); vertical-align: -0.2em; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+.made { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(22px, env(safe-area-inset-bottom, 0px)); font: 400 12px var(--mono); color: var(--mute); pointer-events: none; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -66,6 +67,7 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 <div class="term tl" id="tl" aria-hidden="true"></div>
 <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
 <a class="client" href="clients/">Project drop →</a>
+<div class="made">Made in Aotearoa ❤️</div>
 <div class="term br"><button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
 <dialog class="note" id="noteDlg">
   <form id="noteForm">
