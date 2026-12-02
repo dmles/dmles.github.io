@@ -38,7 +38,8 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
 .note form { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
 .note h2 { font: 900 30px 'Inter Tight', sans-serif; letter-spacing: -0.04em; margin: 0; }
 .note p { margin: 0; font: 400 12px var(--mono); color: var(--mute); }
-.note input, .note textarea { font: 500 16px 'Inter Tight', sans-serif; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+.note .two { display: flex; gap: 8px; } .note .two > * { flex: 1; min-width: 0; }
+.note input, .note textarea, .note select { font: 500 16px 'Inter Tight', sans-serif; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
 .note textarea { min-height: 110px; resize: vertical; }
 .note .row { display: flex; gap: 8px; justify-content: flex-end; }
 .note button { font: 700 14px 'Inter Tight', sans-serif; padding: 11px 18px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
@@ -61,10 +62,13 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
 <dialog class="note" id="noteDlg">
   <form id="noteForm">
     <h2>Drop us a note</h2>
-    <p>// we usually reply within a day</p>
-    <input id="nName" maxlength="100" placeholder="Your name" autocomplete="name" aria-label="Your name">
-    <input id="nEmail" type="email" required maxlength="200" placeholder="Your email" autocomplete="email" aria-label="Your email">
-    <textarea id="nBody" required minlength="2" maxlength="3000" placeholder="What are you working on?" aria-label="Message"></textarea>
+    <p>// for project enquiries. we reply within a day</p>
+    <div class="two"><input id="nName" required minlength="2" maxlength="100" placeholder="Your name" autocomplete="name" aria-label="Your name">
+    <input id="nCompany" required minlength="2" maxlength="100" placeholder="Company" autocomplete="organization" aria-label="Company"></div>
+    <input id="nEmail" type="email" required maxlength="200" placeholder="Work email" autocomplete="email" aria-label="Work email">
+    <div class="two"><select id="nNeed" required aria-label="What you need"><option value="">What do you need?</option><option value="data">Data engineering</option><option value="ml">Machine learning / AI</option><option value="app">An app or website</option><option value="other">Something else</option></select>
+    <select id="nBudget" aria-label="Budget"><option value="">Budget (optional)</option><option>Under $5k</option><option>$5k–$20k</option><option>$20k–$50k</option><option>$50k+</option><option>Not sure yet</option></select></div>
+    <textarea id="nBody" required minlength="40" maxlength="3000" placeholder="Tell us about the project: what you’re trying to do and by when." aria-label="Message"></textarea>
     <input class="hp" id="nWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p id="nMsg" role="status"></p>
     <div class="row"><button class="ghost" type="button" id="nClose">Close</button><button type="submit" id="nSend">Send</button></div>
@@ -74,16 +78,19 @@ dialog.note::backdrop { background: rgba(255,255,255,.75); backdrop-filter: blur
 (() => {
   const URL_ = 'https://traognwdfrpsciifegwm.supabase.co', KEY = 'sb_publishable_WGxbqs9Kuy9-eMnAWEoB5Q_G3PzX3Y4';
   const d = document.getElementById('noteDlg'), $ = (id) => document.getElementById(id);
-  $('touchBtn').onclick = () => { $('nMsg').textContent = ''; d.showModal(); $('nName').focus(); };
+  let opened = 0;
+  $('touchBtn').onclick = () => { $('nMsg').textContent = ''; opened = Date.now(); d.showModal(); $('nName').focus(); };
   $('nClose').onclick = () => d.close();
   $('noteForm').onsubmit = async (e) => {
     e.preventDefault();
-    if ($('nWeb').value) { d.close(); return; }
+    if ($('nWeb').value || Date.now() - opened < 4000) { $('nMsg').textContent = '// take a moment, then send again.'; return; }
+    const email = $('nEmail').value.trim().toLowerCase();
+    if (/@(gmail|googlemail|yahoo|hotmail|outlook|live|msn|icloud|me|aol|proton|protonmail|gmx|mail|yandex|zoho|xtra)\./.test(email)) { $('nMsg').textContent = '// please use your work email.'; return; }
     $('nSend').disabled = true; $('nMsg').textContent = 'sending…';
     try {
       const r = await fetch(URL_ + '/rest/v1/messages', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ name: $('nName').value.trim() || null, email: $('nEmail').value.trim(), body: $('nBody').value.trim() }) });
-      if (!r.ok) throw 0;
+        body: JSON.stringify({ name: $('nName').value.trim(), company: $('nCompany').value.trim(), email, need: $('nNeed').value, budget: $('nBudget').value || null, body: $('nBody').value.trim() }) });
+      if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch {} $('nMsg').textContent = '// ' + (m ? m.toLowerCase() : 'couldn\u2019t send. email hello@dmles.com instead.'); $('nSend').disabled = false; return; }
       $('nMsg').textContent = '// sent. thanks, we\u2019ll be in touch.'; $('noteForm').reset();
       setTimeout(() => d.close(), 1800);
     } catch { $('nMsg').textContent = '// couldn\u2019t send. email hello@dmles.com instead.'; }

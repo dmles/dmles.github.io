@@ -234,7 +234,7 @@
     box.innerHTML = `<div class="group">Notes from the website</div>` + data.map((n) => `
       <div class="item">
         <div class="icon">note</div>
-        <div class="meta"><div class="t">${esc(n.name || n.email)}</div><div class="s" style="white-space:normal">${day(n.created_at)} · <a href="mailto:${esc(n.email)}" style="color:inherit">${esc(n.email)}</a></div><p style="margin-top:6px;white-space:pre-wrap">${esc(n.body)}</p></div>
+        <div class="meta"><div class="t">${esc(n.name || n.email)}${n.company ? ' · ' + esc(n.company) : ''}</div><div class="s" style="white-space:normal">${day(n.created_at)}${n.need ? ' · ' + esc({data:'Data engineering',ml:'Machine learning',app:'App or website',other:'Other'}[n.need] || n.need) : ''}${n.budget ? ' · ' + esc(n.budget) : ''} · <a href="mailto:${esc(n.email)}" style="color:inherit">${esc(n.email)}</a></div><p style="margin-top:6px;white-space:pre-wrap">${esc(n.body)}</p></div>
         <div class="acts"><button class="small" type="button" data-note="${n.id}">Delete</button></div>
       </div>`).join('');
     box.querySelectorAll('[data-note]').forEach((b) => (b.onclick = async () => {
