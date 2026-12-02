@@ -65,16 +65,16 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 <div class="term tl" id="tl" aria-hidden="true"></div>
 <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
 <a class="client" href="clients/">Project drop →</a>
-<div class="term br"><a class="touch" href="capability/">Capability</a> <button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
+<div class="term br"><a class="touch" href="capability/">Capability</a> <button class="touch" type="button" id="pastBtn">Past work</button> <button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
 <dialog class="note" id="noteDlg">
   <form id="noteForm">
-    <h2>Drop us a note</h2>
-    <p>// for project enquiries. we reply within a day</p>
+    <h2 id="nTitle">Drop us a note</h2>
+    <p id="nSub">// for project enquiries. we reply within a day</p>
     <div class="two"><input id="nName" required minlength="2" maxlength="100" placeholder="Your name" autocomplete="name" aria-label="Your name">
     <input id="nCompany" required minlength="2" maxlength="100" placeholder="Company" autocomplete="organization" aria-label="Company"></div>
-    <label class="solo"><input type="checkbox" id="nSolo"> Just me, no company</label>
+    <label class="solo" id="nSoloRow"><input type="checkbox" id="nSolo"> Just me, no company</label>
     <input id="nEmail" type="email" required maxlength="200" placeholder="Work email" autocomplete="email" aria-label="Email">
-    <div class="two"><select id="nNeed" required aria-label="What you need"><option value="">What do you need?</option><option value="data">Data engineering</option><option value="ml">Machine learning / AI</option><option value="app">An app or website</option><option value="other">Something else</option></select>
+    <div class="two" id="nNeedRow"><select id="nNeed" required aria-label="What you need"><option value="">What do you need?</option><option value="data">Data engineering</option><option value="ml">Machine learning / AI</option><option value="app">An app or website</option><option value="other">Something else</option></select>
     <select id="nBudget" aria-label="Budget"><option value="">Budget (optional)</option><option>Under $5k</option><option>$5k–$20k</option><option>$20k–$50k</option><option>$50k+</option><option>Not sure yet</option></select></div>
     <textarea id="nBody" required minlength="40" maxlength="3000" placeholder="Tell us about the project: what you’re trying to do and by when." aria-label="Message"></textarea>
     <input class="hp" id="nWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -87,7 +87,20 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
   const URL_ = 'https://traognwdfrpsciifegwm.supabase.co', KEY = 'sb_publishable_WGxbqs9Kuy9-eMnAWEoB5Q_G3PzX3Y4';
   const d = document.getElementById('noteDlg'), $ = (id) => document.getElementById(id);
   let opened = 0;
-  $('touchBtn').onclick = () => { $('nMsg').textContent = ''; opened = Date.now(); d.showModal(); $('nName').focus(); };
+  let mode = 'note';
+  function setMode(m) {
+    mode = m; const past = m === 'past';
+    $('nTitle').textContent = past ? 'Ask to see past work' : 'Drop us a note';
+    $('nSub').textContent = past ? '// most of our work is under NDA. tell us what it\u2019s for and we\u2019ll share something relevant, privately.' : '// for project enquiries. we reply within a day';
+    $('nNeedRow').hidden = past; $('nNeed').required = !past;
+    $('nSoloRow').hidden = past; if (past) { $('nSolo').checked = false; $('nSolo').onchange(); }
+    $('nCompany').placeholder = past ? 'Organisation' : 'Company';
+    $('nBody').placeholder = past ? 'What’s it for? e.g. the RFP name or number, and what you’d like to see.' : 'Tell us about the project: what you’re trying to do and by when.';
+    $('nBody').minLength = past ? 20 : 40;
+  }
+  const openNote = (m) => { setMode(m); $('nMsg').textContent = ''; opened = Date.now(); d.showModal(); $('nName').focus(); };
+  $('touchBtn').onclick = () => openNote('note');
+  $('pastBtn').onclick = () => openNote('past');
   $('nClose').onclick = () => d.close();
   $('nSolo').onchange = () => { const solo = $('nSolo').checked; $('nCompany').disabled = solo; $('nCompany').required = !solo; if (solo) $('nCompany').value = ''; $('nCompany').placeholder = solo ? '—' : 'Company'; $('nEmail').placeholder = solo ? 'Email' : 'Work email'; $('nBody').minLength = solo ? 80 : 40; };
   $('noteForm').onsubmit = async (e) => {
@@ -98,9 +111,9 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
     $('nSend').disabled = true; $('nMsg').textContent = 'sending…';
     try {
       const r = await fetch(URL_ + '/rest/v1/messages', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ name: $('nName').value.trim(), company: $('nCompany').value.trim(), email, need: $('nNeed').value, budget: $('nBudget').value || null, body: $('nBody').value.trim() }) });
+        body: JSON.stringify({ name: $('nName').value.trim(), company: $('nCompany').value.trim(), email, need: mode === 'past' ? 'portfolio' : $('nNeed').value, budget: mode === 'past' ? null : ($('nBudget').value || null), body: $('nBody').value.trim() }) });
       if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch {} $('nMsg').textContent = '// ' + (m ? m.toLowerCase() : 'couldn\u2019t send. email hello@dmles.com instead.'); $('nSend').disabled = false; return; }
-      $('nMsg').textContent = '// sent. thanks, we\u2019ll be in touch.'; $('noteForm').reset();
+      $('nMsg').textContent = mode === 'past' ? '// thanks. we\u2019ll review your request and send you a private link if it\u2019s a fit.' : '// sent. thanks, we\u2019ll be in touch.'; $('noteForm').reset();
       setTimeout(() => d.close(), 1800);
     } catch { $('nMsg').textContent = '// couldn\u2019t send. email hello@dmles.com instead.'; }
     $('nSend').disabled = false;

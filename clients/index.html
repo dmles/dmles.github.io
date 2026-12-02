@@ -288,9 +288,16 @@
     box.innerHTML = `<div class="group">Notes from the website</div>` + data.map((n) => `
       <div class="item">
         <div class="icon">note</div>
-        <div class="meta"><div class="t">${esc(n.name || n.email)}${n.company ? ' · ' + esc(n.company) : ''}</div><div class="s" style="white-space:normal">${day(n.created_at)}${n.need ? ' · ' + esc({data:'Data engineering',ml:'Machine learning',app:'App or website',other:'Other'}[n.need] || n.need) : ''}${n.budget ? ' · ' + esc(n.budget) : ''} · <a href="mailto:${esc(n.email)}" style="color:inherit">${esc(n.email)}</a></div><p style="margin-top:6px;white-space:pre-wrap">${esc(n.body)}</p></div>
-        <div class="acts"><button class="small" type="button" data-note="${n.id}">Delete</button></div>
+        <div class="meta"><div class="t">${esc(n.name || n.email)}${n.company ? ' · ' + esc(n.company) : ''}</div><div class="s" style="white-space:normal">${day(n.created_at)}${n.need ? ' · ' + esc({data:'Data engineering',ml:'Machine learning',app:'App or website',other:'Other',portfolio:'Wants to see past work'}[n.need] || n.need) : ''}${n.budget ? ' · ' + esc(n.budget) : ''} · <a href="mailto:${esc(n.email)}" style="color:inherit">${esc(n.email)}</a></div><p style="margin-top:6px;white-space:pre-wrap">${esc(n.body)}</p></div>
+        <div class="acts" style="flex-wrap:wrap;justify-content:flex-end">${n.need === 'portfolio' ? `<select data-share-sel="${n.id}" style="padding:6px 10px;font-size:12px;border-radius:999px" aria-label="Project to share">${projects.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="small dark" type="button" data-share="${n.id}" data-email="${esc(n.email)}">Share 14 days</button>` : ''}<button class="small" type="button" data-note="${n.id}">Delete</button></div>
       </div>`).join('');
+    box.querySelectorAll('[data-share]').forEach((b) => (b.onclick = async () => {
+      const pid = box.querySelector(`[data-share-sel="${b.dataset.share}"]`)?.value; if (!pid) return;
+      const expires_at = new Date(Date.now() + 14 * 864e5).toISOString();
+      const { error } = await sb.from('project_members').upsert({ project_id: pid, email: b.dataset.email, expires_at });
+      b.textContent = error ? 'Failed' : 'Shared ✓'; b.disabled = !error;
+      if (!error && current?.id === pid) loadMembers();
+    }));
     box.querySelectorAll('[data-note]').forEach((b) => (b.onclick = async () => {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; return; }
       await sb.from('messages').delete().eq('id', b.dataset.note); loadNotes();
@@ -369,8 +376,8 @@
   async function loadMembers() {
     const box = $('members');
     if (!current) { box.innerHTML = '<span class="mono mute">Create a project first.</span>'; return; }
-    const { data } = await sb.from('project_members').select('email').eq('project_id', current.id).order('email');
-    box.innerHTML = (data || []).length ? data.map((m) => `<span class="chip">${esc(m.email)}<button type="button" aria-label="Remove ${esc(m.email)}" data-rm="${esc(m.email)}">×</button></span>`).join('') : '<span class="mono mute">Only you so far.</span>';
+    const { data } = await sb.from('project_members').select('email,expires_at').eq('project_id', current.id).order('email');
+    box.innerHTML = (data || []).length ? data.map((m) => `<span class="chip">${esc(m.email)}${m.expires_at ? ` · ${new Date(m.expires_at) < new Date() ? 'expired' : 'until ' + day(m.expires_at)}` : ''}<button type="button" aria-label="Remove ${esc(m.email)}" data-rm="${esc(m.email)}">×</button></span>`).join('') : '<span class="mono mute">Only you so far.</span>';
     box.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = async () => { await sb.from('project_members').delete().eq('project_id', current.id).eq('email', b.dataset.rm); loadMembers(); }));
     $('zoneHint').textContent = `into ${current.name} · or click to choose · you can also paste`;
   }
