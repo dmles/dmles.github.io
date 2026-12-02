@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Projects · DMLES</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Everything on this page is encrypted in vault.json. Without the password there is nothing here to read. */
+  :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #ececec; --soft: #f6f6f6; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input { -webkit-user-select: text; user-select: text; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px max(20px, env(safe-area-inset-right, 0px)) 80px max(20px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 32px; min-height: 100%; }
+  nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: 400 12px var(--mono); }
+  nav a { color: var(--ink); text-decoration: none; }
+  .logo { font: 900 26px 'Inter Tight', sans-serif; letter-spacing: -0.085em; display: flex; }
+  .logo .L { margin-left: -0.2em; }
+  .link { font: 400 12px var(--mono); background: none; border: 0; color: var(--ink); text-decoration: underline; cursor: pointer; padding: 0; }
+  h1 { font-weight: 900; font-size: clamp(44px, 10vw, 72px); letter-spacing: -0.05em; line-height: .95; margin: 0; }
+  p { margin: 0; line-height: 1.55; }
+  .mute { color: var(--mute); }
+  .mono { font: 400 12px var(--mono); }
+  form { display: flex; gap: 8px; max-width: 460px; }
+  input { font: 500 16px 'Inter Tight', sans-serif; padding: 13px 15px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--bg); color: var(--ink); flex: 1; min-width: 0; }
+  button.main { font: 700 15px 'Inter Tight', sans-serif; padding: 13px 20px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; white-space: nowrap; }
+  button.main:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid #999; outline-offset: 2px; }
+  .gate { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding-bottom: 10vh; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card { text-align: left; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 18px; padding: 22px 20px 20px; cursor: pointer; display: flex; flex-direction: column; gap: 10px; min-height: 180px; transition: transform .12s; }
+  .card:hover { transform: translateY(-2px); }
+  .card:active { transform: none; }
+  .card .k { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .card b { font: 900 30px 'Inter Tight', sans-serif; letter-spacing: -0.04em; }
+  .card p { color: var(--mute); font-size: 15px; flex: 1; }
+  .card .go { font: 600 12px var(--mono); }
+
+  .viewer { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
+  .bar { display: flex; align-items: center; gap: 14px; padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1.5px solid var(--ink); font: 400 12px var(--mono); }
+  .bar b { font: 900 18px 'Inter Tight', sans-serif; letter-spacing: -0.03em; flex: 1; }
+  .frame { flex: 1; position: relative; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; font: 400 12px var(--mono); color: var(--mute); }
+  .mark { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+  .mark span { position: absolute; font: 600 13px var(--mono); color: var(--ink); opacity: .07; white-space: nowrap; transform: rotate(-24deg); }
+  @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for this page.'; display: block; padding: 40px; font: 16px sans-serif; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <nav>
+    <a href="../" class="logo" aria-label="DMLES home"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></a>
+    <button class="link" id="lock" type="button" hidden>Lock</button>
+  </nav>
+
+  <section class="gate" id="gate">
+    <h1>Projects</h1>
+    <p class="mute">Private. Enter the password to view.</p>
+    <form id="form" autocomplete="off">
+      <input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+      <button class="main" id="open" type="submit">Open</button>
+    </form>
+    <p class="mono" id="msg" role="status"></p>
+  </section>
+
+  <section id="list" hidden>
+    <div style="display:flex;flex-direction:column;gap:28px">
+      <h1>Projects</h1>
+      <div class="cards" id="cards"></div>
+      <p class="mono mute">View only. Please don’t share, copy or record what’s here.</p>
+    </div>
+  </section>
+</div>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true">
+  <div class="bar"><button class="link" id="back" type="button">‹ Projects</button><b id="vTitle"></b><span class="mute" id="vNote">View only</span></div>
+  <div class="frame" id="frame"><div class="loading">Loading…</div><div class="mark" id="mark"></div></div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const toB64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+  const KEY = 'dmles.projects.key';
+  let vault = null, projects = [];
+
+  // Light deterrents. They stop casual saving, printing and copying; nothing on the web can stop a screenshot.
+  const block = (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); };
+  ['contextmenu', 'copy', 'cut', 'dragstart', 'selectstart'].forEach((t) => addEventListener(t, block));
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && ['s', 'p', 'u', 'c', 'a'].includes(k) && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+    if (k === 'escape' && !$('viewer').hidden) close();
+  }, true);
+  addEventListener('beforeprint', () => { $('viewer').hidden = true; });
+
+  const getVault = async () => vault || (vault = await (await fetch('vault.json', { cache: 'no-store' })).json());
+
+  async function keyFrom(pw, v) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(v.salt), iterations: v.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+  }
+  async function unlock(key) {
+    const v = await getVault();
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(v.iv) }, key, b64(v.ct));
+    projects = JSON.parse(new TextDecoder().decode(plain)).projects;
+    show();
+  }
+
+  function show() {
+    $('gate').hidden = true; $('list').hidden = false; $('lock').hidden = false;
+    $('cards').replaceChildren(...projects.map((p) => {
+      const c = document.createElement('button'); c.className = 'card'; c.type = 'button';
+      const k = document.createElement('span'); k.className = 'k'; k.textContent = p.kind_label;
+      const t = document.createElement('b'); t.textContent = p.title;
+      const d = document.createElement('p'); d.textContent = p.line;
+      const g = document.createElement('span'); g.className = 'go'; g.textContent = 'View ›';
+      c.append(k, t, d, g); c.onclick = () => open(p); return c;
+    }));
+  }
+
+  function watermark() {
+    const m = $('mark'); m.replaceChildren();
+    const text = 'Private · dmles.com · ' + new Date().toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+    for (let y = -40; y < innerHeight + 80; y += 150) for (let x = -120; x < innerWidth + 120; x += 320) {
+      const s = document.createElement('span'); s.textContent = text; s.style.left = (x + (y / 150 % 2) * 160) + 'px'; s.style.top = y + 'px'; m.appendChild(s);
+    }
+  }
+
+  // Guard added inside each embedded project, so the same rules apply inside the frame.
+  const GUARD = `<style>@media print{html{display:none!important}}html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}</style>
+<script>(function(){var f=function(e){var t=e.target;if(!(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')))e.preventDefault()};['contextmenu','copy','cut','dragstart'].forEach(function(n){addEventListener(n,f,true)});addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase();if((e.metaKey||e.ctrlKey)&&['s','p','u'].indexOf(k)>=0)e.preventDefault()},true);window.print=function(){}})()<\/script>`;
+
+  function open(p) {
+    $('vTitle').textContent = p.title;
+    const old = $('frame').querySelector('iframe'); if (old) old.remove();
+    const f = document.createElement('iframe');
+    f.title = p.title;
+    f.referrerPolicy = 'no-referrer';
+    f.setAttribute('allow', 'fullscreen');
+    if (p.kind === 'url') {
+      // A live site: it keeps its own origin, but gets no downloads, pop-ups or new tabs.
+      f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
+      f.src = p.url;
+    } else {
+      // A built-in page: fully walled off (no storage, no downloads, no pop-ups, no printing).
+      f.setAttribute('sandbox', 'allow-scripts allow-forms');
+      f.srcdoc = p.html.replace(/<head([^>]*)>/i, (m) => m + GUARD);
+    }
+    $('frame').querySelector('.loading').after(f);
+    watermark();
+    $('viewer').hidden = false;
+    history.pushState({ v: 1 }, '');
+  }
+  function close() { $('viewer').hidden = true; const f = $('frame').querySelector('iframe'); if (f) f.remove(); }
+  $('back').onclick = () => history.back();
+  addEventListener('popstate', () => { if (!$('viewer').hidden) close(); });
+  addEventListener('resize', () => { if (!$('viewer').hidden) watermark(); });
+
+  $('form').onsubmit = async (e) => {
+    e.preventDefault();
+    $('open').disabled = true; $('msg').textContent = 'Opening…';
+    try {
+      const key = await keyFrom($('pw').value, await getVault());
+      await unlock(key);
+      sessionStorage.setItem(KEY, toB64(await crypto.subtle.exportKey('raw', key)));
+      $('pw').value = ''; $('msg').textContent = '';
+    } catch (err) {
+      $('msg').textContent = 'That password didn’t work.';
+    }
+    $('open').disabled = false;
+  };
+  $('lock').onclick = () => { sessionStorage.removeItem(KEY); location.reload(); };
+
+  // Stay open until the tab is closed.
+  const saved = sessionStorage.getItem(KEY);
+  if (saved) crypto.subtle.importKey('raw', b64(saved), 'AES-GCM', false, ['decrypt']).then(unlock).catch(() => sessionStorage.removeItem(KEY));
+})();
+</script>
+</body>
+</html>
