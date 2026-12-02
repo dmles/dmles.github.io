@@ -15,7 +15,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); overflow: hidden; cu
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 .center { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .col { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.word { display: flex; font: 900 clamp(64px, 19vw, 250px) 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; line-height: .85; letter-spacing: -0.085em; background: var(--bg); box-shadow: 0 0 0 18px var(--bg); }
+.word { display: flex; font: 900 clamp(64px, 19vw, 250px) 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; line-height: .85; letter-spacing: -0.085em; }
 .word span { display: inline-block; min-width: .5em; text-align: center; }
 .word .L { margin-left: -0.2em; }
 .word span { animation: up .8s cubic-bezier(.2,.8,.2,1) both; }
@@ -23,7 +23,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 @keyframes up { from { opacity: 0; transform: translateY(30%); } }
 @media (prefers-reduced-motion: reduce) { .word span { animation: none; } }
 .word .code { font-family: var(--mono); font-weight: 600; letter-spacing: 0; font-size: .7em; line-height: 1.2; }
-.cmt { font: 400 13px var(--mono); color: var(--mute); opacity: 0; transition: opacity .8s; background: var(--bg); padding: 2px 6px; }
+.cmt { font: 400 13px var(--mono); color: var(--mute); opacity: 0; transition: opacity .8s; padding: 2px 6px; }
 .cmt.on { opacity: 1; }
 .term { position: fixed; font: 400 12px/1.7 var(--mono); pointer-events: none; white-space: pre; background: rgba(255,255,255,.85); }
 .tl { top: max(16px, env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
