@@ -460,8 +460,15 @@
     $('sendBtn').disabled = false;
     $('signinMsg').innerHTML = !error ? `Sent. Check ${esc(email)} (and spam).` : /client list|403/i.test(error.message + error.status) ? 'This email isn’t on our client list. To get in touch, email <a href="mailto:hello@dmles.com" style="color:inherit">hello@dmles.com</a>.' : /rate|429/i.test(error.code + error.message + error.status) ? 'A link was sent less than a minute ago. Check your inbox, or wait a minute and try again.' : 'Couldn’t send the link. Check the email and try again.';
   };
-  $('signout').onclick = async () => { await sb.auth.signOut(); show(null); };
-  sb.auth.onAuthStateChange((_e, session) => show(session));
+  // Sign out of this browser even if the network call stalls, then reload to a clean page.
+  $('signout').onclick = async () => {
+    $('signout').disabled = true;
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise((r) => setTimeout(r, 3000))]); } catch {}
+    for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k);
+    location.replace(location.pathname);
+  };
+  // Run show() outside the auth callback: awaiting Supabase calls inside it locks up the client.
+  sb.auth.onAuthStateChange((_e, session) => { setTimeout(() => show(session), 0); });
   sb.auth.getSession().then(({ data }) => show(data.session));
 })();
 </script>
