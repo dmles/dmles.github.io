@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DMLES</title>
+<meta name="description" content="Data &amp; ML Engineering Solutions Limited">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: full-screen network canvas, the wordmark centred, terminal readouts in two corners. Always white and black. */
+:root { --bg: #ffffff; --ink: #0a0a0a; --mute: #8a8a8a; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; color-scheme: light; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); overflow: hidden; cursor: crosshair; touch-action: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+.center { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.word { display: flex; font: 900 clamp(64px, 19vw, 250px) 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; line-height: .85; letter-spacing: -0.085em; background: var(--bg); box-shadow: 0 0 0 18px var(--bg); }
+.word span { display: inline-block; min-width: .5em; text-align: center; }
+.word .L { margin-left: -0.2em; }
+.word span { animation: up .8s cubic-bezier(.2,.8,.2,1) both; }
+.word span:nth-child(2) { animation-delay: .06s } .word span:nth-child(3) { animation-delay: .12s } .word span:nth-child(4) { animation-delay: .18s } .word span:nth-child(5) { animation-delay: .24s }
+@keyframes up { from { opacity: 0; transform: translateY(30%); } }
+@media (prefers-reduced-motion: reduce) { .word span { animation: none; } }
+.word .code { font-family: var(--mono); font-weight: 600; letter-spacing: 0; font-size: .7em; line-height: 1.2; }
+.cmt { font: 400 13px var(--mono); color: var(--mute); opacity: 0; transition: opacity .8s; background: var(--bg); padding: 2px 6px; }
+.cmt.on { opacity: 1; }
+.term { position: fixed; font: 400 12px/1.7 var(--mono); pointer-events: none; white-space: pre; background: rgba(255,255,255,.85); }
+.tl { top: max(16px, env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
+.br { bottom: max(16px, env(safe-area-inset-bottom, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); text-align: right; }
+.br a { color: var(--ink); pointer-events: auto; text-decoration: none; border-bottom: 1px solid currentColor; }
+.client { position: fixed; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); font: 600 12px var(--mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; text-decoration: none; z-index: 2; }
+.client:hover { background: var(--ink); color: var(--bg); }
+.caret { display: inline-block; width: .6em; height: 1.05em; background: var(--ink); vertical-align: -0.2em; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div class="center"><div class="col">
+  <div class="word" id="word" aria-label="DMLES"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></div>
+  <div class="cmt" id="cmt">// Data &amp; ML Engineering Solutions</div>
+</div></div>
+<div class="term tl" id="tl" aria-hidden="true"></div>
+<a class="client" href="clients/">Client login →</a>
+<div class="term br"><a href="mailto:hello@dmles.com">hello@dmles.com</a></div>
+<script>
+(() => {
+const c = document.getElementById('c'), x = c.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let w, h, dpr, P = [];
+const m = { x: -1e4, y: -1e4, on: false };
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
+  c.width = w * dpr; c.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  P = Array.from({ length: Math.round(Math.min(110, (w * h) / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 }));
+}
+addEventListener('resize', size);
+addEventListener('pointermove', (e) => { m.x = e.clientX; m.y = e.clientY; m.on = true; });
+addEventListener('pointerleave', () => { m.on = false; m.x = m.y = -1e4; });
+// Points drift and link up; the cursor pulls them in and draws lines to the nearest ones.
+function frame() {
+  x.clearRect(0, 0, w, h);
+  for (const p of P) {
+    const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (d < 200) { p.vx += dx / d * .03; p.vy += dy / d * .03; }
+    p.vx *= .985; p.vy *= .985;
+    if (Math.hypot(p.vx, p.vy) < .12) { p.vx += (Math.random() - .5) * .06; p.vy += (Math.random() - .5) * .06; }
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+  }
+  x.lineWidth = 1;
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
+    if (d < 120) { x.strokeStyle = `rgba(10,10,10,${(1 - d / 120) * .22})`; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[j].x, P[j].y); x.stroke(); }
+  }
+  if (m.on) for (const p of P) {
+    const d = Math.hypot(p.x - m.x, p.y - m.y);
+    if (d < 170) { x.strokeStyle = `rgba(10,10,10,${(1 - d / 170) * .6})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); x.lineWidth = 1; }
+  }
+  x.fillStyle = '#0a0a0a';
+  for (const p of P) { x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 6.283); x.fill(); }
+  if (!still) requestAnimationFrame(frame);
+}
+// Boot: the terminal types two lines, then the subtitle comment fades in.
+function boot() {
+  const tl = document.getElementById('tl'), lines = ['$ dmles --start', 'ready'];
+  let i = 0, j = 0, out = '';
+  (function typeStep() {
+    if (i >= lines.length) { tl.innerHTML = out + '<span class="caret"></span>'; document.getElementById('cmt').classList.add('on'); return; }
+    if (j <= lines[i].length) { tl.innerHTML = out + lines[i].slice(0, j) + '<span class="caret"></span>'; j++; setTimeout(typeStep, 60); }
+    else { out += lines[i] + '\n'; i++; j = 0; setTimeout(typeStep, 400); }
+  })();
+}
+size();
+if (still) { frame(); document.getElementById('cmt').classList.add('on'); document.getElementById('tl').textContent = '$ dmles --start\nready'; }
+else { requestAnimationFrame(frame); (document.fonts ? document.fonts.ready : Promise.resolve()).then(boot); }
+})();
+</script>
+</body>
+</html>

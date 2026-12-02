@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Client area · DMLES</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #e6e6e6; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding-block: 28px 80px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 28px; }
+  nav { display: flex; justify-content: space-between; align-items: center; font: 400 12px var(--mono); }
+  nav a { color: var(--ink); text-decoration: none; }
+  .logo { font: 900 28px 'Inter Tight', sans-serif; letter-spacing: -0.085em; display: flex; }
+  .logo .L { margin-left: -0.2em; }
+  h1 { font-weight: 900; font-size: clamp(36px, 8vw, 56px); letter-spacing: -0.04em; line-height: 1; margin: 0; }
+  p { margin: 0; line-height: 1.55; }
+  .mute { color: var(--mute); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  form, .card { display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 200px; min-width: 0; }
+  label { font: 600 12px var(--mono); display: flex; flex-direction: column; gap: 6px; }
+  input, select, textarea { font: 500 16px 'Inter Tight', sans-serif; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; }
+  textarea { min-height: 70px; resize: vertical; }
+  button, .btn { font: 700 15px 'Inter Tight', sans-serif; padding: 12px 18px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  button.ghost, .btn.ghost { background: var(--bg); color: var(--ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid #999; outline-offset: 2px; }
+  .list { display: flex; flex-direction: column; border-top: 1.5px solid var(--ink); }
+  .item { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .tag { font: 600 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .item .t { font-weight: 700; font-size: 17px; }
+  .item .s { font: 400 12px var(--mono); color: var(--mute); margin-top: 2px; overflow-wrap: anywhere; }
+  .actions { display: flex; gap: 8px; }
+  .actions button, .actions .btn { padding: 8px 14px; font-size: 13px; }
+  .msg { font: 400 13px var(--mono); }
+  .admin { border: 1.5px dashed var(--ink); border-radius: 16px; padding: 18px; }
+  .empty { padding: 28px 0; border-bottom: 1px solid var(--line); }
+  .terms { font-size: 14px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px; border: 1.5px solid var(--ink); border-radius: 16px; padding: 18px; }
+  .terms h2 { font: 600 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; margin: 6px 0 0; }
+  .terms p { margin: 0; }
+  .check { flex-direction: row; align-items: flex-start; gap: 10px; font: 500 15px 'Inter Tight', sans-serif; }
+  .check input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+  #wm { position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .07; background-repeat: repeat; }
+  @media print { #wm { opacity: .25; } }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { .item { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="wm" aria-hidden="true" hidden></div>
+<div class="wrap">
+  <nav>
+    <a href="../" class="logo" aria-label="DMLES home"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></a>
+    <span id="who" class="mute"></span>
+  </nav>
+
+  <!-- Signed out -->
+  <section id="signin" class="card" hidden>
+    <h1>Client area</h1>
+    <p class="mute">Sign in with the email we have for you. We’ll send you a link, so there’s no password to remember.</p>
+    <form id="signinForm">
+      <label>Your email<input id="email" type="email" required autocomplete="email" placeholder="you@company.com"></label>
+      <div><button id="sendBtn" type="submit">Email me a sign-in link</button></div>
+      <p class="msg" id="signinMsg" role="status"></p>
+    </form>
+    <p class="mono mute">Everything shared here stays the property of Data &amp; ML Engineering Solutions Limited until it’s paid for. You’ll see the full terms after signing in.</p>
+  </section>
+
+  <!-- Terms, shown once to each client before their drops -->
+  <section id="gate" class="card" hidden>
+    <h1>Before you look</h1>
+    <p class="mute">Please read and agree to these terms. You only need to do this once.</p>
+    <div class="terms">
+      <h2>Ownership</h2>
+      <p>Everything shared in this area, including designs, code, demo websites, documents and other files (“the work”), is the property of Data &amp; ML Engineering Solutions Limited (“DMLES”). It is shared with you for review only. No ownership, licence or right to use the work passes to you until the invoice for that work has been paid in full. Until then you must not copy, publish, deploy, sell, modify or share the work outside your organisation, and DMLES may withdraw it at any time.</p>
+      <h2>Watermarks and confidentiality</h2>
+      <p>Work shared before payment is marked with your email address and a watermark. Please don’t remove or crop the marks. The work and anything in this area is confidential to you and your organisation.</p>
+      <h2>Your data</h2>
+      <p>You are responsible for the content and data you give us, for having the right to share it, and for keeping your own copies and backups. We take reasonable care to keep files in this area secure, but no online system is completely risk-free. To the extent the law allows, DMLES is not liable for any loss of, damage to or unauthorised access to your data, or for any indirect loss, and our total liability for any work is limited to the fees you have paid for it. If something does go wrong, we will tell you promptly and do everything we reasonably can to help put it right.</p>
+      <h2>Your rights</h2>
+      <p>Nothing here limits rights you have under New Zealand law that can’t be excluded, including the Privacy Act 2020. For anything about your data or these terms, email <a href="mailto:hello@dmles.com" style="color:inherit">hello@dmles.com</a>. Any signed contract or proposal between us takes priority over these terms.</p>
+    </div>
+    <label class="check"><input type="checkbox" id="agree"> I have read and agree to these terms on behalf of myself and my organisation.</label>
+    <div><button id="agreeBtn" type="button" disabled>Agree and continue</button></div>
+    <p class="msg" id="gateMsg" role="status"></p>
+  </section>
+
+  <!-- Signed in -->
+  <section id="area" class="card" hidden>
+    <h1 id="hello">Your drops</h1>
+    <p class="mute" id="lead">Everything we’ve shared with you: demos, proposals, contracts and files. Newest first.</p>
+
+    <div class="admin card" id="admin" hidden>
+      <p class="mono">// new drop</p>
+      <form id="dropForm">
+        <div class="row">
+          <label>Client email<input id="dEmail" type="email" required placeholder="client@company.com" list="clients"></label>
+          <label>Type<select id="dKind">
+            <option value="demo">Demo website</option><option value="proposal">Proposal</option><option value="contract">Contract</option>
+            <option value="invoice">Invoice</option><option value="design">Design</option><option value="file">File</option><option value="link">Link</option>
+          </select></label>
+        </div>
+        <datalist id="clients"></datalist>
+        <label>Title<input id="dTitle" required maxlength="120" placeholder="Website demo v2"></label>
+        <div class="row">
+          <label>File<input id="dFile" type="file"></label>
+          <label>…or a link<input id="dUrl" type="url" placeholder="https://demo.example.com"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="dMark" checked> Watermark this file with “Property of DMLES · not licensed until paid · for &lt;client&gt;” (PDFs and images). Untick for final, paid-for files.</label>
+        <label>Note for the client (optional)<textarea id="dNote" maxlength="500" placeholder="Here’s the first draft. Let me know what you think."></textarea></label>
+        <div><button id="dropBtn" type="submit">Drop it</button></div>
+        <p class="msg" id="dropMsg" role="status"></p>
+      </form>
+    </div>
+
+    <div class="list" id="list"></div>
+    <details class="mono"><summary style="cursor:pointer">Terms you agreed to</summary><div class="terms" style="margin-top:12px;font-family:'Inter Tight',sans-serif">
+      <h2>Ownership</h2>
+      <p>Everything shared in this area, including designs, code, demo websites, documents and other files (“the work”), is the property of Data &amp; ML Engineering Solutions Limited (“DMLES”). It is shared with you for review only. No ownership, licence or right to use the work passes to you until the invoice for that work has been paid in full. Until then you must not copy, publish, deploy, sell, modify or share the work outside your organisation, and DMLES may withdraw it at any time.</p>
+      <h2>Watermarks and confidentiality</h2>
+      <p>Work shared before payment is marked with your email address and a watermark. Please don’t remove or crop the marks. The work and anything in this area is confidential to you and your organisation.</p>
+      <h2>Your data</h2>
+      <p>You are responsible for the content and data you give us, for having the right to share it, and for keeping your own copies and backups. We take reasonable care to keep files in this area secure, but no online system is completely risk-free. To the extent the law allows, DMLES is not liable for any loss of, damage to or unauthorised access to your data, or for any indirect loss, and our total liability for any work is limited to the fees you have paid for it. If something does go wrong, we will tell you promptly and do everything we reasonably can to help put it right.</p>
+      <h2>Your rights</h2>
+      <p>Nothing here limits rights you have under New Zealand law that can’t be excluded, including the Privacy Act 2020. For anything about your data or these terms, email <a href="mailto:hello@dmles.com" style="color:inherit">hello@dmles.com</a>. Any signed contract or proposal between us takes priority over these terms.</p>
+    </div></details>
+    <div><button class="ghost" id="signout" type="button">Sign out</button></div>
+  </section>
+
+  <p class="mono mute">Questions? <a href="mailto:hello@dmles.com" style="color:inherit">hello@dmles.com</a></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="config.js"></script>
+<script>
+(() => {
+  const C = window.DMLES;
+  const $ = (id) => document.getElementById(id);
+  const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+  const LABEL = { demo: 'Demo', proposal: 'Proposal', contract: 'Contract', invoice: 'Invoice', design: 'Design', file: 'File', link: 'Link' };
+  let me = null, admin = false;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const day = (iso) => new Date(iso).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  const TERMS_VERSION = '2026-12-02';
+  function overlay(email) {
+    const t = `PROPERTY OF DMLES · NOT LICENSED UNTIL PAID · ${email}`;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='520' height='260'><text x='0' y='150' transform='rotate(-24 260 130)' font-family='Inter Tight, Arial' font-weight='700' font-size='15' fill='%230a0a0a'>${t.replace(/[<>&'"]/g, '')}</text></svg>`;
+    const wm = $('wm'); wm.style.backgroundImage = `url("data:image/svg+xml;utf8,${svg}")`; wm.hidden = false;
+  }
+  const stampText = (client) => `DRAFT · Property of Data & ML Engineering Solutions Limited · Not licensed until paid in full · Prepared for ${client}`;
+  async function stampPdf(file, client) {
+    const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
+    const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+    const font = await doc.embedFont(StandardFonts.HelveticaBold), text = stampText(client).replace(/[^\x20-\x7E]/g, '-');
+    for (const page of doc.getPages()) {
+      const { width, height } = page.getSize(), size = Math.max(9, Math.min(16, width / 48));
+      for (let y = -height; y < height * 1.6; y += size * 9) page.drawText(text, { x: -width * 0.2, y, size, font, color: rgb(0.04, 0.04, 0.04), opacity: 0.12, rotate: degrees(28) });
+      page.drawText(text, { x: 24, y: 14, size: 7, font, color: rgb(0.04, 0.04, 0.04), opacity: 0.6 });
+    }
+    return new File([await doc.save()], file.name, { type: 'application/pdf' });
+  }
+  async function stampImage(file, client) {
+    const img = await createImageBitmap(file), cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+    const size = Math.max(14, Math.round(img.width / 45)); x.font = `700 ${size}px Arial`; x.fillStyle = 'rgba(10,10,10,0.14)';
+    x.save(); x.translate(img.width / 2, img.height / 2); x.rotate(-0.45);
+    const text = stampText(client), w = x.measureText(text).width + size * 4;
+    for (let yy = -img.height; yy < img.height; yy += size * 6) for (let xx = -img.width * 1.5; xx < img.width * 1.5; xx += w) x.fillText(text, xx, yy);
+    x.restore();
+    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise((r) => cv.toBlob(r, type, 0.92));
+    return new File([blob], file.name, { type });
+  }
+  async function needsTerms() {
+    if (admin) return false;
+    const { data } = await sb.from('client_terms').select('version').eq('version', TERMS_VERSION).limit(1);
+    return !(data && data.length);
+  }
+
+  async function show(session) {
+    me = session?.user?.email?.toLowerCase() ?? null;
+    admin = !!me && me === C.ADMIN_EMAIL.toLowerCase();
+    $('signin').hidden = !!me; $('area').hidden = true; $('gate').hidden = true; $('admin').hidden = !admin;
+    $('who').textContent = me ? me : '';
+    if (!me) { $('wm').hidden = true; return; }
+    overlay(me);
+    if (await needsTerms()) { $('gate').hidden = false; return; }
+    $('area').hidden = false;
+    $('hello').textContent = admin ? 'All drops' : 'Your drops';
+    $('lead').textContent = admin ? 'Add something for a client below. They only ever see their own drops.' : 'Everything we’ve shared with you: demos, proposals, contracts and files. Newest first.';
+    load();
+  }
+
+  async function load() {
+    const { data, error } = await sb.from('drops').select('*').order('created_at', { ascending: false });
+    const list = $('list');
+    if (error) { list.innerHTML = `<p class="empty msg">Couldn’t load your drops. Please refresh and try again.</p>`; return; }
+    if (!data.length) { list.innerHTML = `<p class="empty mute">${admin ? 'No drops yet. Add the first one above.' : 'Nothing here yet. We’ll email you when something’s ready.'}</p>`; return; }
+    if (admin) $('clients').innerHTML = [...new Set(data.map((d) => d.client_email))].map((e) => `<option value="${esc(e)}">`).join('');
+    list.innerHTML = data.map((d) => `
+      <div class="item">
+        <span class="tag">${esc(LABEL[d.kind] || d.kind)}</span>
+        <div><div class="t">${esc(d.title)}</div><div class="s">${day(d.created_at)}${admin ? ' · ' + esc(d.client_email) : ''}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
+        <div class="actions"><button type="button" data-open="${d.id}">${d.url ? 'Open' : 'Download'}</button>${admin ? `<button type="button" class="ghost" data-del="${d.id}">Delete</button>` : ''}</div>
+      </div>`).join('');
+    list.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => open(data.find((d) => d.id === b.dataset.open))));
+    list.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => remove(data.find((d) => d.id === b.dataset.del), b)));
+  }
+
+  async function open(d) {
+    if (d.url) { window.open(d.url, '_blank', 'noopener'); return; }
+    const { data, error } = await sb.storage.from('drops').createSignedUrl(d.path, 600, { download: false });
+    if (error) { alert('Couldn’t open that file. Please try again.'); return; }
+    window.open(data.signedUrl, '_blank', 'noopener');
+  }
+
+  async function remove(d, btn) {
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Sure?'; setTimeout(() => { btn.dataset.sure = ''; btn.textContent = 'Delete'; }, 3000); return; }
+    if (d.path) await sb.storage.from('drops').remove([d.path]);
+    await sb.from('drops').delete().eq('id', d.id);
+    load();
+  }
+
+  $('signinForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('email').value.trim();
+    $('sendBtn').disabled = true; $('signinMsg').textContent = 'Sending…';
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    $('sendBtn').disabled = false;
+    $('signinMsg').textContent = error ? 'Couldn’t send the link. Check the email and try again.' : `Done. Check ${email} for your sign-in link (it can take a minute, and look in spam).`;
+  };
+
+  $('dropForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const client = $('dEmail').value.trim().toLowerCase(), url = $('dUrl').value.trim();
+    let file = $('dFile').files[0];
+    if (!file && !url) { $('dropMsg').textContent = 'Add a file or a link.'; return; }
+    $('dropBtn').disabled = true; $('dropMsg').textContent = file ? 'Uploading…' : 'Saving…';
+    let path = null;
+    if (file && $('dMark').checked) {
+      try {
+        $('dropMsg').textContent = 'Adding watermark…';
+        if (file.type === 'application/pdf') file = await stampPdf(file, client);
+        else if (/^image\/(png|jpeg|webp)$/.test(file.type)) file = await stampImage(file, client);
+        else $('dropMsg').textContent = 'This file type can’t be watermarked, so it’s uploading as it is…';
+      } catch { $('dropMsg').textContent = 'Couldn’t watermark this file, so it’s uploading as it is…'; }
+    }
+    if (file) {
+      path = `${client}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
+      const up = await sb.storage.from('drops').upload(path, file, { contentType: file.type || undefined });
+      if (up.error) { $('dropBtn').disabled = false; $('dropMsg').textContent = 'Upload failed: ' + up.error.message; return; }
+    }
+    const { error } = await sb.from('drops').insert({ client_email: client, title: $('dTitle').value.trim(), kind: $('dKind').value, url: url || null, path, note: $('dNote').value.trim() || null });
+    $('dropBtn').disabled = false;
+    if (error) { $('dropMsg').textContent = 'Couldn’t save: ' + error.message; return; }
+    $('dropMsg').textContent = `Dropped for ${client}. They can sign in at dmles.com/clients to see it.`;
+    $('dTitle').value = ''; $('dFile').value = ''; $('dUrl').value = ''; $('dNote').value = '';
+    load();
+  };
+
+  $('agree').onchange = () => ($('agreeBtn').disabled = !$('agree').checked);
+  $('agreeBtn').onclick = async () => {
+    $('agreeBtn').disabled = true;
+    const { error } = await sb.from('client_terms').insert({ email: me, version: TERMS_VERSION });
+    if (error && !/duplicate/i.test(error.message)) { $('gateMsg').textContent = 'Couldn’t save that. Please try again.'; $('agreeBtn').disabled = false; return; }
+    $('gate').hidden = true; $('area').hidden = false; load();
+  };
+  $('signout').onclick = async () => { await sb.auth.signOut(); show(null); };
+  sb.auth.onAuthStateChange((_e, session) => show(session));
+  sb.auth.getSession().then(({ data }) => show(data.session));
+})();
+</script>
+</body>
+</html>
