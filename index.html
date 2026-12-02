@@ -65,7 +65,7 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 <div class="term tl" id="tl" aria-hidden="true"></div>
 <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
 <a class="client" href="clients/">Project drop →</a>
-<div class="term br"><a class="touch" href="capability/">Capability</a> <button class="touch" type="button" id="pastBtn">Past work</button> <button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
+<div class="term br"><a class="touch" href="capability/">Capability</a> <button class="touch" type="button" id="pastBtn">Past work &amp; samples</button> <button class="touch" type="button" id="touchBtn">Get in touch →</button></div>
 <dialog class="note" id="noteDlg">
   <form id="noteForm">
     <h2 id="nTitle">Drop us a note</h2>
@@ -90,12 +90,12 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
   let mode = 'note';
   function setMode(m) {
     mode = m; const past = m === 'past';
-    $('nTitle').textContent = past ? 'Ask to see past work' : 'Drop us a note';
-    $('nSub').textContent = past ? '// most of our work is under NDA. tell us what it\u2019s for and we\u2019ll share something relevant, privately.' : '// for project enquiries. we reply within a day';
+    $('nTitle').textContent = past ? 'Ask for past work or a sample' : 'Drop us a note';
+    $('nSub').textContent = past ? '// most of our work is under NDA. tell us what it\u2019s for and we\u2019ll share past work or a sample, privately.' : '// for project enquiries. we reply within a day';
     $('nNeedRow').hidden = past; $('nNeed').required = !past;
     $('nSoloRow').hidden = past; if (past) { $('nSolo').checked = false; $('nSolo').onchange(); }
     $('nCompany').placeholder = past ? 'Organisation' : 'Company';
-    $('nBody').placeholder = past ? 'What’s it for? e.g. the RFP name or number, and what you’d like to see.' : 'Tell us about the project: what you’re trying to do and by when.';
+    $('nBody').placeholder = past ? 'What’s it for? e.g. the RFP name or number, and the past work or sample you’d like to see.' : 'Tell us about the project: what you’re trying to do and by when.';
     $('nBody').minLength = past ? 20 : 40;
   }
   const openNote = (m) => { setMode(m); $('nMsg').textContent = ''; opened = Date.now(); d.showModal(); $('nName').focus(); };
