@@ -74,8 +74,7 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
     <input id="nCompany" required minlength="2" maxlength="100" placeholder="Company" autocomplete="organization" aria-label="Company"></div>
     <label class="solo" id="nSoloRow"><input type="checkbox" id="nSolo"> Just me, no company</label>
     <input id="nEmail" type="email" required maxlength="200" placeholder="Work email" autocomplete="email" aria-label="Email">
-    <div class="two" id="nNeedRow"><select id="nNeed" required aria-label="What you need"><option value="">What do you need?</option><option value="data">Data engineering</option><option value="ml">Machine learning / AI</option><option value="app">An app or website</option><option value="other">Something else</option></select>
-    <select id="nBudget" aria-label="Budget"><option value="">Budget (optional)</option><option>Under $5k</option><option>$5k–$20k</option><option>$20k–$50k</option><option>$50k+</option><option>Not sure yet</option></select></div>
+    <div id="nNeedRow" class="two"><select id="nNeed" required aria-label="What you need"><option value="">What do you need?</option><option value="data">Data engineering</option><option value="ml">Machine learning / AI</option><option value="app">An app or website</option><option value="other">Something else</option></select></div>
     <textarea id="nBody" required minlength="40" maxlength="3000" placeholder="Tell us about the project: what you’re trying to do and by when." aria-label="Message"></textarea>
     <input class="hp" id="nWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p id="nMsg" role="status"></p>
@@ -111,7 +110,7 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
     $('nSend').disabled = true; $('nMsg').textContent = 'sending…';
     try {
       const r = await fetch(URL_ + '/rest/v1/messages', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ name: $('nName').value.trim(), company: $('nCompany').value.trim(), email, need: mode === 'past' ? 'portfolio' : $('nNeed').value, budget: mode === 'past' ? null : ($('nBudget').value || null), body: $('nBody').value.trim() }) });
+        body: JSON.stringify({ name: $('nName').value.trim(), company: $('nCompany').value.trim(), email, need: mode === 'past' ? 'portfolio' : $('nNeed').value, body: $('nBody').value.trim() }) });
       if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch {} $('nMsg').textContent = '// ' + (m ? m.toLowerCase() : 'couldn\u2019t send. email hello@dmles.com instead.'); $('nSend').disabled = false; return; }
       $('nMsg').textContent = mode === 'past' ? '// thanks. we\u2019ll review your request and send you a private link if it\u2019s a fit.' : '// sent. thanks, we\u2019ll be in touch.'; $('noteForm').reset();
       setTimeout(() => d.close(), 1800);
