@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Isha Nayyar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Hidden personal page: not linked from anywhere on the site, and asks search engines not to list it. */
+  :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --line: #ececec; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif; }
+  main { min-height: 100%; max-width: 720px; margin: 0 auto; padding: max(48px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) 72px max(24px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  h1 { font-weight: 900; font-size: clamp(48px, 11vw, 88px); letter-spacing: -0.05em; line-height: .92; margin: 0; }
+  .where { font: 400 13px var(--mono); color: var(--mute); }
+  .what { font-size: clamp(19px, 3.4vw, 24px); line-height: 1.35; margin: 0; max-width: 560px; }
+  ul { list-style: none; padding: 18px 0 0; margin: 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 22px; font: 400 14px var(--mono); }
+  .theme { position: fixed; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; font: 600 14px var(--mono); display: grid; place-items: center; padding: 0; }
+  .made { position: fixed; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom, 0px)); text-align: center; font: 400 12px var(--mono); color: var(--mute); pointer-events: none; }
+</style>
+</head>
+<body>
+<button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
+<main>
+  <h1>Isha Nayyar</h1>
+  <p class="where">New Zealand · New York</p>
+  <p class="what">Artificial Intelligence and Biomedical Engineering Research</p>
+  <ul>
+    <li>Northwestern</li>
+    <li>University of Auckland</li>
+    <li>CVS</li>
+    <li>LawVu</li>
+    <li>Quantium</li>
+    <li>Minima</li>
+  </ul>
+</main>
+<div class="made">Made in Aotearoa ❤️</div>
+<script>
+(() => {
+  const root = document.documentElement, b = document.getElementById('themeBtn');
+  const sys = () => matchMedia('(prefers-color-scheme: dark)').matches;
+  const set = (t) => { if (t) root.dataset.theme = t; else delete root.dataset.theme; b.textContent = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? '☀' : '☾'; };
+  let saved = null; try { saved = localStorage.getItem('dmles:theme'); } catch {}
+  set(saved);
+  b.onclick = () => { const next = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('dmles:theme', next); } catch {} set(next); };
+})();
+</script>
+</body>
+</html>
