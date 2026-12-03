@@ -237,7 +237,6 @@ function startPrompt(boot) {
     else if (n === 'help' || n === 'ls') say(raw, 'projects  clients  contact');
     else if (['contact', 'touch', 'hello', 'email'].includes(n)) { say(raw); render(); inp.blur(); document.getElementById('touchBtn').click(); return; }
     else if (n === '' || n === 'home') say(raw, 'you’re already home');
-    else if (n === 'isha') { say(raw, 'opening isha\u2026'); render(); setTimeout(() => { location.href = '/isha/'; }, 350); return; }
     else if (n === 'viaan') { say(raw, 'opening viaannayyar.com\u2026'); render(); setTimeout(() => { location.href = 'https://viaannayyar.com'; }, 350); return; }
     else if (ROUTES[n]) { say(raw, 'opening /' + ROUTES[n].replace(/\/$/, '') + '…'); render(); setTimeout(() => { location.href = ROUTES[n]; }, 350); return; }
     else if (FX[n]) { fx = FX[n]; say(raw, ...wrap(fx.text).map((v) => ({ t: v, c: fx.rgb })), { t: '— ' + fx.ref, c: fx.rgb }); if (still) frame(); }
