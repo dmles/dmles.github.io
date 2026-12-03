@@ -45,7 +45,7 @@
   .card .k { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
   .card b { font: 900 30px 'Inter Tight', sans-serif; letter-spacing: -0.04em; }
   .card p { color: var(--mute); font-size: 15px; flex: 1; }
-  .shot { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--soft); margin-bottom: 4px; pointer-events: none; }
+  .shot { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--soft); margin-bottom: 4px; pointer-events: none; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .live { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #16a34a; }
   .live i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,.7); animation: pulse 1.6s infinite; }
@@ -53,11 +53,11 @@
   @media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .tags span { font: 500 11px var(--mono); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); }
-  .shot img { display: block; width: 100%; -webkit-user-drag: none; transform-origin: 50% 20%; transition: transform 5s cubic-bezier(.2,.7,.2,1), filter .4s; }
-  /* Hover: the card lifts and its snapshot slowly zooms and drifts, like a camera pan. */
+  .shot img { display: block; width: 100%; -webkit-user-drag: none; transition: transform 4s cubic-bezier(.45,.05,.35,1); }
+  /* Hover: the card lifts and its snapshot scrolls down slowly, like scrolling the page. */
   .card { transition: transform .25s ease, box-shadow .25s ease; }
   .card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(0,0,0,.12); }
-  .card:hover .shot img { transform: scale(1.14) translateY(-3%); }
+  .card:hover .shot img { transform: translateY(var(--pan, 0px)); }
   @media (prefers-reduced-motion: reduce) { .card, .card:hover, .shot img, .card:hover .shot img { transition: none; transform: none; } }
 
   @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for this page.'; display: block; padding: 40px; font: 16px sans-serif; } }
@@ -131,7 +131,10 @@
     $('cards').replaceChildren(...projects.map((p) => {
       const c = document.createElement('div'); c.className = 'card';
       const s = document.createElement('div'); s.className = 'shot';
-      if (p.snap) { const i = new Image(); i.src = p.snap; i.alt = ''; i.draggable = false; i.style.marginTop = `-${p.crop || 0}%`; s.appendChild(i); }
+      if (p.snap) { const i = new Image(); i.alt = ''; i.draggable = false; i.style.marginTop = `-${p.crop || 0}%`;
+        // How far the picture can scroll inside its frame, capped so tall pictures show only their top part.
+        const pan = () => { const over = i.offsetHeight - s.clientHeight - i.offsetTop * -1; i.style.setProperty('--pan', `-${Math.max(0, Math.min(over, s.clientHeight * 0.7))}px`); };
+        c.addEventListener('pointerenter', pan); i.src = p.snap; s.appendChild(i); }
       const k = document.createElement('span'); k.className = 'k'; k.textContent = p.kind_label;
       const t = document.createElement('b'); t.textContent = p.title;
       const d = document.createElement('p'); d.textContent = p.line;
