@@ -52,9 +52,8 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 .note .solo { display: flex; gap: 8px; align-items: center; font: 400 12px var(--mono); cursor: pointer; }
 .note .solo input { width: 16px; height: 16px; }
 .note .hp { position: absolute; left: -9999px; }
-.sug { opacity: .35; }
 #cmd { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); width: 250px; height: 150px; opacity: 0; border: 0; padding: 0; margin: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; cursor: text; z-index: 2; }
-.caret { display: inline-block; width: .6em; height: 1.05em; background: var(--ink); vertical-align: -0.2em; animation: blink 1s steps(1) infinite; }
+.caret { display: inline-block; width: .6em; height: 1.05em; background: var(--caret, var(--ink)); vertical-align: -0.2em; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 .made { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(22px, env(safe-area-inset-bottom, 0px)); font: 400 12px var(--mono); color: var(--mute); pointer-events: none; white-space: nowrap; }
@@ -135,75 +134,110 @@ const readInk = () => { const v = getComputedStyle(document.documentElement).get
 addEventListener('themechange', readInk);
 const c = document.getElementById('c'), x = c.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let w, h, dpr, P = [];
+let w, h, dpr, P = [], t = 0;
 const m = { x: -1e4, y: -1e4, on: false };
+const seed = () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, k: Math.random(), r: Math.random() * 6.283 });
 function size() {
   dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
   c.width = w * dpr; c.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  P = Array.from({ length: Math.round(Math.min(110, (w * h) / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 }));
+  P = Array.from({ length: Math.round(Math.min(110, (w * h) / 11000)) }, seed);
 }
 addEventListener('resize', size);
 addEventListener('pointermove', (e) => { m.x = e.clientX; m.y = e.clientY; m.on = true; });
 addEventListener('pointerleave', () => { m.on = false; m.x = m.y = -1e4; });
+
+// Hidden words: each quotes a verse (World English Bible, public domain) and redraws the network in its own shape and colour.
+const FX = {
+  love:   { rgb: '225,29,72',  shape: 'heart',    ref: '1 John 4:19',       text: 'We love him, because he first loved us.' },
+  joy:    { rgb: '236,72,153', shape: 'confetti', ref: 'Philippians 4:4',   text: 'Rejoice in the Lord always! Again I will say, “Rejoice!”' },
+  praise: { rgb: '124,58,237', shape: 'note', rise: true, ref: 'Psalm 63:3', text: 'Because your loving kindness is better than life, my lips shall praise you.' },
+  peace:  { rgb: '37,99,235',  shape: 'dove', slow: true, ref: 'John 14:27', text: 'Peace I leave with you. My peace I give to you; not as the world gives, give I to you. Don’t let your heart be troubled, neither let it be fearful.' },
+  hope:   { rgb: '13,148,136', shape: 'anchor',   ref: 'Hebrews 6:19',      text: 'This hope we have as an anchor of the soul, a hope both sure and steadfast…' },
+  light:  { rgb: '245,158,11', shape: 'glow',     ref: 'John 8:12',         text: 'I am the light of the world. He who follows me will not walk in the darkness, but will have the light of life.' },
+  faith:  { rgb: '161,98,7',   shape: 'seed',     ref: 'Hebrews 11:1',      text: 'Now faith is assurance of things hoped for, proof of things not seen.' },
+  grace:  { rgb: '79,70,229',  shape: 'cross',    ref: 'Ephesians 2:8',     text: 'For by grace you have been saved through faith, and that not of yourselves; it is the gift of God…' },
+  spirit: { rgb: '234,88,12',  shape: 'flame', rise: true, ref: 'Galatians 5:22–23', text: 'The fruit of the Spirit is love, joy, peace, patience, kindness, goodness, faith, gentleness, and self-control.' },
+  life:   { rgb: '22,163,74',  shape: 'leaf',     ref: 'John 10:10',        text: 'I came that they may have life, and may have it abundantly.' },
+};
+const CONFETTI = ['236,72,153', '245,158,11', '20,184,166', '139,92,246', '59,130,246'];
+let fx = null;
+const col = () => (fx ? fx.rgb : INK);
+function mark(p) {
+  const s = 6;
+  x.save(); x.translate(p.x, p.y);
+  switch (fx && fx.shape) {
+    case 'heart': x.beginPath(); x.moveTo(0, s * .8); x.bezierCurveTo(-s * 1.5, -s * .2, -s * .6, -s * 1.3, 0, -s * .45); x.bezierCurveTo(s * .6, -s * 1.3, s * 1.5, -s * .2, 0, s * .8); x.fill(); break;
+    case 'confetti': x.rotate(p.r + t * (p.k - .5) * .08); x.fillStyle = `rgb(${CONFETTI[Math.floor(p.k * CONFETTI.length)]})`; x.fillRect(-4, -2, 8, 4); break;
+    case 'note': x.font = '16px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(p.k < .5 ? '♪' : '♫', 0, 0); break;
+    case 'dove': { const f = Math.sin(t * .08 + p.r) * 2.5; x.lineWidth = 1.6; x.lineCap = 'round'; x.beginPath(); x.moveTo(-s, 0); x.quadraticCurveTo(-s / 2, -s * .7 - f, 0, 0); x.quadraticCurveTo(s / 2, -s * .7 - f, s, 0); x.stroke(); break; }
+    case 'anchor': x.lineWidth = 1.5; x.lineCap = 'round'; x.beginPath(); x.arc(0, -s, s * .3, 0, 6.283); x.moveTo(0, -s * .7); x.lineTo(0, s); x.moveTo(-s * .5, -s * .35); x.lineTo(s * .5, -s * .35); x.moveTo(-s * .8, s * .2); x.quadraticCurveTo(-s * .6, s * 1.1, 0, s); x.quadraticCurveTo(s * .6, s * 1.1, s * .8, s * .2); x.stroke(); break;
+    case 'glow': { const a = .55 + .45 * Math.sin(t * .05 + p.r); x.shadowBlur = 14; x.shadowColor = `rgba(${fx.rgb},${a})`; x.globalAlpha = a; x.beginPath(); x.arc(0, 0, 2.8, 0, 6.283); x.fill(); break; }
+    case 'seed': x.rotate(p.r); x.beginPath(); x.ellipse(0, 0, 3.4, 2.2, 0, 0, 6.283); x.fill(); break;
+    case 'cross': x.lineWidth = 1.8; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, -s); x.lineTo(0, s); x.moveTo(-s * .6, -s * .35); x.lineTo(s * .6, -s * .35); x.stroke(); break;
+    case 'flame': { const f = 1 + Math.sin(t * .2 + p.r) * .15; x.scale(f, f); x.beginPath(); x.moveTo(0, -s * 1.3); x.quadraticCurveTo(s * .9, 0, 0, s * .7); x.quadraticCurveTo(-s * .9, 0, 0, -s * 1.3); x.fill(); break; }
+    case 'leaf': x.rotate(p.r + Math.sin(t * .03 + p.k * 6) * .3); x.beginPath(); x.moveTo(0, -s); x.quadraticCurveTo(s * .8, 0, 0, s); x.quadraticCurveTo(-s * .8, 0, 0, -s); x.fill(); break;
+    default: x.beginPath(); x.arc(0, 0, 1.8, 0, 6.283); x.fill();
+  }
+  x.restore();
+}
 // Points drift and link up; the cursor pulls them in and draws lines to the nearest ones.
 function frame() {
+  t++;
   x.clearRect(0, 0, w, h);
+  const sp = fx && fx.slow ? .5 : 1, rise = fx && fx.rise;
   for (const p of P) {
     const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy) || 1;
     if (d < 200) { p.vx += dx / d * .03; p.vy += dy / d * .03; }
     p.vx *= .985; p.vy *= .985;
     if (Math.hypot(p.vx, p.vy) < .12) { p.vx += (Math.random() - .5) * .06; p.vy += (Math.random() - .5) * .06; }
-    p.x += p.vx; p.y += p.vy;
-    if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+    if (rise) p.vy -= .006;
+    p.x += p.vx * sp; p.y += p.vy * sp;
+    if (p.x < 0 || p.x > w) p.vx *= -1;
+    if (rise) { if (p.y < -14) { p.y = h + 14; p.x = Math.random() * w; } }
+    else if (p.y < 0 || p.y > h) p.vy *= -1;
   }
+  const C = col();
   x.lineWidth = 1;
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
-    if (d < 120) { x.strokeStyle = `rgba(${INK},${(1 - d / 120) * .22})`; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[j].x, P[j].y); x.stroke(); }
+    if (d < 120) { x.strokeStyle = `rgba(${C},${(1 - d / 120) * .22})`; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[j].x, P[j].y); x.stroke(); }
   }
   if (m.on) for (const p of P) {
     const d = Math.hypot(p.x - m.x, p.y - m.y);
-    if (d < 170) { x.strokeStyle = `rgba(${INK},${(1 - d / 170) * .6})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); x.lineWidth = 1; }
+    if (d < 170) { x.strokeStyle = `rgba(${C},${(1 - d / 170) * .6})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); x.lineWidth = 1; }
   }
-  x.fillStyle = `rgb(${INK})`;
-  for (const p of P) { x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 6.283); x.fill(); }
+  x.fillStyle = x.strokeStyle = `rgb(${C})`;
+  for (const p of P) mark(p);
   if (!still) requestAnimationFrame(frame);
 }
 // The terminal takes commands: type a page (e.g. "projects" or "/clients") and press Enter to open it.
 const ROUTES = { projects: 'projects/', clients: 'clients/', client: 'clients/', drop: 'clients/', 'project-drop': 'clients/', projectdrop: 'clients/', privacy: 'privacy/' };
-const CMDS = ['projects', 'clients', 'contact', 'help', 'clear'];
 function startPrompt(boot) {
   const tl = document.getElementById('tl'), inp = document.getElementById('cmd');
-  const esc = (t) => t.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
-  const norm = (v) => v.trim().toLowerCase().replace(/^(cd|open|go|goto)\s+/, '').replace(/^[.~]?\/+/, '').replace(/\/+$/, '');
-  // Faint completion after the cursor; Tab or → accepts it.
-  const suggest = (v) => {
-    const core = v.toLowerCase().replace(/^\/+/, '');
-    if (!core) return '';
-    if (/\s/.test(core)) return '';
-    const hit = CMDS.find((c) => c.startsWith(core) && c !== core);
-    return hit ? hit.slice(core.length) : '';
-  };
-  let hist = [];
-  const say = (cmd, ...out) => { hist.push('$ ' + cmd, ...out); hist = hist.slice(-6); };
+  const esc = (v) => v.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+  const norm = (v) => v.trim().toLowerCase().replace(/^(cd|open|go|goto)\s+/, '').replace(/^[.~]?\/+/, '').replace(/\/+$/, '').replace(/[!.?]+$/, '');
+  const cols = () => Math.max(26, Math.min(56, Math.floor((innerWidth - 40) / 7.4)));
+  const wrap = (v) => { const out = []; let line = ''; for (const word of v.split(' ')) { if (line && (line + ' ' + word).length > cols()) { out.push(line); line = word; } else line = line ? line + ' ' + word : word; } if (line) out.push(line); return out; };
+  let blocks = [];
+  const say = (cmd, ...out) => { blocks.push([{ t: '$ ' + cmd }, ...out.map((o) => (typeof o === 'string' ? { t: o } : o))]); blocks = blocks.slice(-1); };
   const render = () => {
-    const v = inp.value, g = suggest(v);
-    tl.innerHTML = esc(boot + hist.map((l) => l + '\n').join('') + '$ ' + v) + '<span class="caret"></span>' + (g ? `<span class="sug">${esc(g)}</span>` : '');
+    const lines = blocks.flat().map((l) => (l.c ? `<span style="color:color-mix(in srgb, rgb(${l.c}) 78%, var(--ink))">${esc(l.t)}</span>` : esc(l.t)) + '\n').join('');
+    tl.style.setProperty('--caret', fx ? `rgb(${fx.rgb})` : '');
+    tl.innerHTML = esc(boot) + lines + esc('$ ' + inp.value) + '<span class="caret"></span>';
   };
   inp.addEventListener('input', render);
   inp.addEventListener('keydown', (e) => {
-    const g = suggest(inp.value);
-    if ((e.key === 'Tab' || e.key === 'ArrowRight') && g) { e.preventDefault(); inp.value += g; render(); return; }
     if (e.key === 'Escape') { inp.value = ''; inp.blur(); render(); return; }
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const raw = inp.value.trim(), n = norm(raw); inp.value = '';
     if (!raw) return render();
-    if (n === 'clear') hist = [];
+    if (n === 'clear') { blocks = []; fx = null; if (still) frame(); }
     else if (n === 'help' || n === 'ls') say(raw, 'projects  clients  contact');
     else if (['contact', 'touch', 'hello', 'email'].includes(n)) { say(raw); render(); inp.blur(); document.getElementById('touchBtn').click(); return; }
     else if (n === '' || n === 'home') say(raw, 'you’re already home');
     else if (ROUTES[n]) { say(raw, 'opening /' + ROUTES[n].replace(/\/$/, '') + '…'); render(); setTimeout(() => { location.href = ROUTES[n]; }, 350); return; }
+    else if (FX[n]) { fx = FX[n]; say(raw, ...wrap(fx.text).map((v) => ({ t: v, c: fx.rgb })), { t: '— ' + fx.ref, c: fx.rgb }); if (still) frame(); }
     else say(raw, 'not found. try help');
     render();
   });
