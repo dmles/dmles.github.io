@@ -179,7 +179,7 @@ function startPrompt(boot) {
   // Faint completion after the cursor; Tab or → accepts it.
   const suggest = (v) => {
     const core = v.toLowerCase().replace(/^\/+/, '');
-    if (!core) return v.length < 2 ? 'projects' : '';
+    if (!core) return '';
     if (/\s/.test(core)) return '';
     const hit = CMDS.find((c) => c.startsWith(core) && c !== core);
     return hit ? hit.slice(core.length) : '';
