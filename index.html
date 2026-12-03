@@ -52,6 +52,8 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
 .note .solo { display: flex; gap: 8px; align-items: center; font: 400 12px var(--mono); cursor: pointer; }
 .note .solo input { width: 16px; height: 16px; }
 .note .hp { position: absolute; left: -9999px; }
+.sug { opacity: .35; }
+#cmd { position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); width: 250px; height: 150px; opacity: 0; border: 0; padding: 0; margin: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; cursor: text; z-index: 2; }
 .caret { display: inline-block; width: .6em; height: 1.05em; background: var(--ink); vertical-align: -0.2em; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
@@ -66,6 +68,7 @@ dialog.note::backdrop { background: var(--glass); backdrop-filter: blur(2px); }
   <div class="cmt" id="cmt">// Data &amp; Machine Learning Engineering Solutions</div>
 </div></div>
 <div class="term tl" id="tl" aria-hidden="true"></div>
+<input id="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Type a page to open, like projects or clients, then press Enter" hidden>
 <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
 <a class="client" href="clients/">Project Drop →</a>
 <div class="made">Made in Aotearoa ❤️</div>
@@ -166,18 +169,65 @@ function frame() {
   for (const p of P) { x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 6.283); x.fill(); }
   if (!still) requestAnimationFrame(frame);
 }
+// The terminal takes commands: type a page (e.g. "projects" or "/clients") and press Enter to open it.
+const ROUTES = { projects: 'projects/', clients: 'clients/', client: 'clients/', drop: 'clients/', 'project-drop': 'clients/', projectdrop: 'clients/', privacy: 'privacy/' };
+const CMDS = ['projects', 'clients', 'contact', 'help', 'clear'];
+function startPrompt(boot) {
+  const tl = document.getElementById('tl'), inp = document.getElementById('cmd');
+  const esc = (t) => t.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+  const norm = (v) => v.trim().toLowerCase().replace(/^(cd|open|go|goto)\s+/, '').replace(/^[.~]?\/+/, '').replace(/\/+$/, '');
+  // Faint completion after the cursor; Tab or → accepts it.
+  const suggest = (v) => {
+    const core = v.toLowerCase().replace(/^\/+/, '');
+    if (!core) return v.length < 2 ? 'projects' : '';
+    if (/\s/.test(core)) return '';
+    const hit = CMDS.find((c) => c.startsWith(core) && c !== core);
+    return hit ? hit.slice(core.length) : '';
+  };
+  let hist = [];
+  const say = (cmd, ...out) => { hist.push('$ ' + cmd, ...out); hist = hist.slice(-6); };
+  const render = () => {
+    const v = inp.value, g = suggest(v);
+    tl.innerHTML = esc(boot + hist.map((l) => l + '\n').join('') + '$ ' + v) + '<span class="caret"></span>' + (g ? `<span class="sug">${esc(g)}</span>` : '');
+  };
+  inp.addEventListener('input', render);
+  inp.addEventListener('keydown', (e) => {
+    const g = suggest(inp.value);
+    if ((e.key === 'Tab' || e.key === 'ArrowRight') && g) { e.preventDefault(); inp.value += g; render(); return; }
+    if (e.key === 'Escape') { inp.value = ''; inp.blur(); render(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const raw = inp.value.trim(), n = norm(raw); inp.value = '';
+    if (!raw) return render();
+    if (n === 'clear') hist = [];
+    else if (n === 'help' || n === 'ls') say(raw, 'projects  clients  contact');
+    else if (['contact', 'touch', 'hello', 'email'].includes(n)) { say(raw); render(); inp.blur(); document.getElementById('touchBtn').click(); return; }
+    else if (n === '' || n === 'home') say(raw, 'you’re already home');
+    else if (ROUTES[n]) { say(raw, 'opening /' + ROUTES[n].replace(/\/$/, '') + '…'); render(); setTimeout(() => { location.href = ROUTES[n]; }, 350); return; }
+    else say(raw, 'not found. try help');
+    render();
+  });
+  // Typing anywhere on the page goes to the terminal.
+  addEventListener('keydown', (e) => {
+    if (e.target === inp || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+    if (document.getElementById('noteDlg').open || (e.target.closest && e.target.closest('input, textarea, select'))) return;
+    inp.focus();
+  });
+  inp.hidden = false;
+  render();
+}
 // Boot: the terminal types two lines, then the subtitle comment fades in.
 function boot() {
   const tl = document.getElementById('tl'), lines = ['$ dmles --start', 'ready'];
   let i = 0, j = 0, out = '';
   (function typeStep() {
-    if (i >= lines.length) { tl.innerHTML = out + '<span class="caret"></span>'; document.getElementById('cmt').classList.add('on'); return; }
+    if (i >= lines.length) { startPrompt(out); document.getElementById('cmt').classList.add('on'); return; }
     if (j <= lines[i].length) { tl.innerHTML = out + lines[i].slice(0, j) + '<span class="caret"></span>'; j++; setTimeout(typeStep, 60); }
     else { out += lines[i] + '\n'; i++; j = 0; setTimeout(typeStep, 400); }
   })();
 }
 size();
-if (still) { frame(); document.getElementById('cmt').classList.add('on'); document.getElementById('tl').textContent = '$ dmles --start\nready'; }
+if (still) { frame(); document.getElementById('cmt').classList.add('on'); startPrompt('$ dmles --start\nready\n'); }
 else { requestAnimationFrame(frame); (document.fonts ? document.fonts.ready : Promise.resolve()).then(boot); }
 })();
 </script>

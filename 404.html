@@ -12,6 +12,9 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; color-scheme: dark; } }
   :root[data-theme="dark"] { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; color-scheme: dark; }
   * { box-sizing: border-box; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .wrap { position: relative; z-index: 1; pointer-events: none; }
+  .wrap a, .wrap button { pointer-events: auto; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif; }
   /* Same header, width and title as /projects and /clients */
@@ -31,6 +34,7 @@
 </style>
 </head>
 <body>
+<canvas id="c" aria-hidden="true"></canvas>
 <div class="wrap">
   <nav>
     <a href="/" class="logo" aria-label="DMLES home"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></a>
@@ -47,11 +51,56 @@
 (() => {
   const root = document.documentElement, b = document.getElementById('themeBtn');
   const sys = () => matchMedia('(prefers-color-scheme: dark)').matches;
-  const set = (t) => { if (t) root.dataset.theme = t; else delete root.dataset.theme; b.textContent = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? '☀' : '☾'; };
+  const set = (t) => { if (t) root.dataset.theme = t; else delete root.dataset.theme; b.textContent = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? '☀' : '☾'; window.dispatchEvent(new Event('themechange')); };
   let saved = null; try { saved = localStorage.getItem('dmles:theme'); } catch {}
   set(saved);
   b.onclick = () => { const next = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('dmles:theme', next); } catch {} set(next); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => set(root.dataset.theme));
+})();
+</script>
+<script>
+// The network animation from the home page: points drift and link up, and the cursor pulls them in.
+(() => {
+let INK = '10,10,10';
+const readInk = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(); const h = v.replace('#',''); INK = [0,2,4].map((k) => parseInt(h.slice(k, k + 2), 16)).join(','); };
+readInk();
+addEventListener('themechange', readInk);
+const c = document.getElementById('c'), x = c.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let w, h, dpr, P = [];
+const m = { x: -1e4, y: -1e4, on: false };
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
+  c.width = w * dpr; c.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  P = Array.from({ length: Math.round(Math.min(110, (w * h) / 11000)) }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 }));
+}
+addEventListener('resize', size);
+addEventListener('pointermove', (e) => { m.x = e.clientX; m.y = e.clientY; m.on = true; });
+addEventListener('pointerleave', () => { m.on = false; m.x = m.y = -1e4; });
+function frame() {
+  x.clearRect(0, 0, w, h);
+  for (const p of P) {
+    const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (d < 200) { p.vx += dx / d * .03; p.vy += dy / d * .03; }
+    p.vx *= .985; p.vy *= .985;
+    if (Math.hypot(p.vx, p.vy) < .12) { p.vx += (Math.random() - .5) * .06; p.vy += (Math.random() - .5) * .06; }
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+  }
+  x.lineWidth = 1;
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const d = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
+    if (d < 120) { x.strokeStyle = `rgba(${INK},${(1 - d / 120) * .22})`; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[j].x, P[j].y); x.stroke(); }
+  }
+  if (m.on) for (const p of P) {
+    const d = Math.hypot(p.x - m.x, p.y - m.y);
+    if (d < 170) { x.strokeStyle = `rgba(${INK},${(1 - d / 170) * .6})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(m.x, m.y); x.lineTo(p.x, p.y); x.stroke(); x.lineWidth = 1; }
+  }
+  x.fillStyle = `rgb(${INK})`;
+  for (const p of P) { x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 6.283); x.fill(); }
+  if (!still) requestAnimationFrame(frame);
+}
+size(); frame();
 })();
 </script>
 </body>
