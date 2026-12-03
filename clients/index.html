@@ -12,19 +12,22 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; } }
   :root[data-theme="dark"] { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; --line: #26262a; --soft: #18181b; color-scheme: dark; }
   .theme { position: fixed; z-index: 3; width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; font: 600 14px var(--mono, monospace); display: grid; place-items: center; }
-  .theme { position: static; }
+  .theme { position: static; padding: 0; }
+  .navr { display: flex; gap: 16px; align-items: center; }
+  #signinForm { max-width: 460px; }
+  #whoEmail { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif; }
   #net { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-  .wrap { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding-block: 28px 80px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 32px; }
+  .wrap { position: relative; z-index: 1; max-width: 880px; margin: 0 auto; padding-block: 28px 80px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 32px; }
   nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: 400 12px var(--mono); }
   nav a { color: var(--ink); text-decoration: none; }
   .logo { font: 900 26px 'Inter Tight', sans-serif; letter-spacing: -0.085em; display: flex; }
   .logo .L { margin-left: -0.2em; }
   .who { display: flex; gap: 12px; align-items: center; color: var(--mute); }
   .who button { font: 400 12px var(--mono); background: none; border: 0; color: var(--ink); text-decoration: underline; cursor: pointer; padding: 0; }
-  h1 { font-weight: 900; font-size: clamp(40px, 9vw, 64px); letter-spacing: -0.05em; line-height: .95; margin: 0; }
+  h1 { font-weight: 900; font-size: clamp(44px, 10vw, 72px); letter-spacing: -0.05em; line-height: .95; margin: 0; }
   p { margin: 0; line-height: 1.55; }
   .mute { color: var(--mute); }
   .mono { font: 400 12px var(--mono); }
@@ -93,8 +96,10 @@
 <div class="wrap">
   <nav>
     <a href="../" class="logo" aria-label="DMLES home"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></a>
-    <div class="who"><button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button></div>
-    <div class="who" id="who" hidden><span id="whoEmail"></span><button id="signout" type="button">Sign out</button></div>
+    <div class="navr">
+      <div class="who" id="who" hidden><span id="whoEmail"></span><button id="signout" type="button">Sign out</button></div>
+      <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
+    </div>
   </nav>
 
   <!-- Sign in -->
