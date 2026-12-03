@@ -53,7 +53,12 @@
   @media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .tags span { font: 500 11px var(--mono); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); }
-  .shot img { display: block; width: 100%; -webkit-user-drag: none; }
+  .shot img { display: block; width: 100%; -webkit-user-drag: none; transform-origin: 50% 20%; transition: transform 5s cubic-bezier(.2,.7,.2,1), filter .4s; }
+  /* Hover: the card lifts and its snapshot slowly zooms and drifts, like a camera pan. */
+  .card { transition: transform .25s ease, box-shadow .25s ease; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(0,0,0,.12); }
+  .card:hover .shot img { transform: scale(1.14) translateY(-3%); }
+  @media (prefers-reduced-motion: reduce) { .card, .card:hover, .shot img, .card:hover .shot img { transition: none; transform: none; } }
 
   @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for this page.'; display: block; padding: 40px; font: 16px sans-serif; } }
 </style>
