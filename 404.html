@@ -6,25 +6,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Not found · DMLES</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@900&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-  :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; color-scheme: light; }
+  :root { --bg: #fff; --ink: #0a0a0a; --mute: #8a8a8a; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; color-scheme: light; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; color-scheme: dark; } }
   :root[data-theme="dark"] { --bg: #0b0b0c; --ink: #f2f2f2; --mute: #8f8f8f; color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; font: 400 13px 'JetBrains Mono', ui-monospace, monospace; }
-  h1 { font: 900 clamp(64px, 18vw, 160px) 'Inter Tight', sans-serif; letter-spacing: -0.06em; margin: 0; line-height: .9; }
-  a { color: var(--ink); }
-  .theme { position: fixed; top: max(14px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; font: 600 14px 'JetBrains Mono', monospace; display: grid; place-items: center; padding: 0; }
-  .made { position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--mute); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif; }
+  /* Same header, width and title as /projects and /clients */
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px max(20px, env(safe-area-inset-right, 0px)) 80px max(20px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 32px; min-height: 100%; }
+  nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: 400 12px var(--mono); }
+  nav a { color: var(--ink); text-decoration: none; }
+  .logo { font: 900 26px 'Inter Tight', sans-serif; letter-spacing: -0.085em; display: flex; }
+  .logo .L { margin-left: -0.2em; }
+  .theme { width: 34px; height: 34px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; font: 600 14px var(--mono); display: grid; place-items: center; padding: 0; }
+  .stack { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+  h1 { font-weight: 900; font-size: clamp(44px, 10vw, 72px); letter-spacing: -0.05em; line-height: .95; margin: 0; }
+  p { margin: 0; line-height: 1.55; }
+  .mute { color: var(--mute); }
+  .mono { font: 400 12px var(--mono); }
+  a.main { font: 700 15px 'Inter Tight', sans-serif; padding: 13px 20px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); text-decoration: none; margin-top: 6px; }
+  :focus-visible { outline: 3px solid #999; outline-offset: 2px; }
 </style>
 </head>
 <body>
-<button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
-<h1>404</h1>
-<p>// this page doesn’t exist. <a href="/">go home</a></p>
-<div class="made">Made in Aotearoa ❤️</div>
+<div class="wrap">
+  <nav>
+    <a href="/" class="logo" aria-label="DMLES home"><span>D</span><span>M</span><span class="L">L</span><span>E</span><span>S</span></a>
+    <button class="theme" id="themeBtn" type="button" aria-label="Switch light or dark mode">☾</button>
+  </nav>
+  <section class="stack">
+    <h1>Page not found</h1>
+    <p class="mute">This page doesn’t exist, or it has moved.</p>
+    <a class="main" href="/">Go home</a>
+  </section>
+  <p class="mono mute" style="text-align:center;margin-top:auto">Made in Aotearoa ❤️</p>
+</div>
 <script>
 (() => {
   const root = document.documentElement, b = document.getElementById('themeBtn');
@@ -33,6 +51,7 @@
   let saved = null; try { saved = localStorage.getItem('dmles:theme'); } catch {}
   set(saved);
   b.onclick = () => { const next = (root.dataset.theme || (sys() ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('dmles:theme', next); } catch {} set(next); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => set(root.dataset.theme));
 })();
 </script>
 </body>
